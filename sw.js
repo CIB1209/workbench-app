@@ -1,4 +1,4 @@
-const CACHE_NAME = 'workbuddy-v1';
+const CACHE_NAME = 'workbuddy-v2';
 const ASSETS = [
   'index.html',
   'manifest.json',
