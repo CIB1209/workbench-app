@@ -113,6 +113,40 @@ body {
   cursor: pointer;
   animation: pulseAlert 2s infinite;
 }
+/* Overdue Alert Bar */
+.alert-overdue {
+  background: #FEE2E2;
+  border: 1px solid #FECACA;
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  margin: 6px 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #991B1B;
+  cursor: pointer;
+  animation: pulseOverdue 2s infinite;
+}
+@keyframes pulseOverdue {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); }
+}
+.alert-overdue .icon { font-size: 18px; flex-shrink: 0; }
+.alert-overdue .count {
+  background: var(--danger);
+  color: #FFF;
+  border-radius: 50%;
+  min-width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  margin-left: auto;
+}
+
 @keyframes pulseAlert {
   0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,53,0.4); }
   50% { box-shadow: 0 0 0 6px rgba(255,107,53,0); }
@@ -691,6 +725,11 @@ body {
       <span class="icon">🔔</span>
       <span id="alertText">今日有待办事项需要处理</span>
       <span class="count" id="alertCount">0</span>
+    </div>
+    <div id="overdueBar" class="alert-overdue" style="display:none" onclick="app.showOverdueAlertFromBar()">
+      <span class="icon">⚠️</span>
+      <span id="overdueText">有逾期未处理事项</span>
+      <span class="count" id="overdueCount">0</span>
     </div>
   </div>
 
@@ -1274,29 +1313,42 @@ class WorkBuddyApp {
     this.updateAlert();
   }
 
-  // ========== TODAY ALERT ==========
+  // ========== TODAY & OVERDUE ALERT ==========
   updateAlert() {
     const today = new Date().toISOString().split('T')[0];
-    // 只提醒：截止日期是今天 + 未完成 + 进度未到100%
+    // 今日待办提醒：截止日期是今天 + 未完成 + 进度未到100%
     const pendingToday = this.data.todos.filter(t => !t.done && t.progress < 100 && t.dueDate === today);
     const alertBar = document.getElementById('alertBar');
     const alertCount = document.getElementById('alertCount');
     const alertText = document.getElementById('alertText');
-    
+
     if (pendingToday.length > 0) {
       alertBar.style.display = 'flex';
       alertText.textContent = '今日有待办事项需要处理';
       alertCount.textContent = pendingToday.length;
     } else {
-      // 第二优先级：检查逾期未完成的
-      const overdue = this.data.todos.filter(t => !t.done && t.progress < 100 && t.dueDate && t.dueDate < today);
-      if (overdue.length > 0) {
-        alertBar.style.display = 'flex';
-        alertText.textContent = '有逾期未处理事项';
-        alertCount.textContent = overdue.length;
-      } else {
-        alertBar.style.display = 'none';
-      }
+      alertBar.style.display = 'none';
+    }
+
+    // 逾期提醒：截止日期早于今天 + 未完成 + 进度未到100%（独立显示）
+    const overdue = this.data.todos.filter(t => !t.done && t.progress < 100 && t.dueDate && t.dueDate < today);
+    const overdueBar = document.getElementById('overdueBar');
+    const overdueCount = document.getElementById('overdueCount');
+
+    if (overdue.length > 0) {
+      overdueBar.style.display = 'flex';
+      overdueCount.textContent = overdue.length;
+    } else {
+      overdueBar.style.display = 'none';
+    }
+  }
+
+  // 点击逾期提醒条，显示逾期事项弹窗
+  showOverdueAlertFromBar() {
+    const today = new Date().toISOString().split('T')[0];
+    const overdue = this.data.todos.filter(t => !t.done && t.progress < 100 && t.dueDate && t.dueDate < today);
+    if (overdue.length > 0) {
+      this.showOverdueAlertTodos(overdue);
     }
   }
 
@@ -1305,15 +1357,7 @@ class WorkBuddyApp {
     const today = new Date().toISOString().split('T')[0];
     const pendingToday = this.data.todos.filter(t => !t.done && t.progress < 100 && t.dueDate === today);
     
-    if (pendingToday.length === 0) {
-      // 检查是否有逾期的
-      const overdue = this.data.todos.filter(t => !t.done && t.progress < 100 && t.dueDate && t.dueDate < today);
-      if (overdue.length > 0) {
-        this.showOverdueAlertTodos(overdue);
-        return;
-      }
-      return;
-    }
+    if (pendingToday.length === 0) return;
 
     const catMap = { leader: '👔 领导交代', routine: '🔄 常态化', scene: '🎯 场景跟进', consult: '💬 机构咨询', other: '📌 其他' };
     let html = `
