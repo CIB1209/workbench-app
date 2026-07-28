@@ -539,41 +539,6 @@ body {
 .form-row { display: flex; gap: 8px; }
 .form-row > * { flex: 1; }
 
-/* Voice Modal */
-.voice-modal {
-  text-align: center;
-  padding: 30px 20px;
-}
-.voice-btn {
-  width: 80px;
-  height: 80px;
-  border-radius: 50%;
-  border: 3px solid var(--primary);
-  background: var(--primary-light);
-  font-size: 36px;
-  cursor: pointer;
-  transition: all 0.2s;
-  margin: 20px auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.voice-btn.recording {
-  background: var(--danger);
-  border-color: var(--danger);
-  animation: pulseRecord 1s infinite;
-}
-@keyframes pulseRecord {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5); }
-  50% { box-shadow: 0 0 0 16px rgba(239,68,68,0); }
-}
-.voice-text {
-  font-size: 14px;
-  color: var(--text-secondary);
-  min-height: 40px;
-  padding: 8px;
-}
-
 /* Toast */
 .toast {
   position: fixed;
@@ -722,7 +687,7 @@ body {
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
       <span id="saveStatus" style="font-size:10px;color:rgba(255,255,255,0.7)"></span>
     </div>
-    <div id="alertBar" class="alert-bar" style="display:none" onclick="app.switchTab('todos')">
+    <div id="alertBar" class="alert-bar" style="display:none" onclick="app.showTodayAlertTodos()">
       <span class="icon">🔔</span>
       <span id="alertText">今日有待办事项需要处理</span>
       <span class="count" id="alertCount">0</span>
@@ -777,12 +742,25 @@ body {
     <div class="tab-page" id="tab-report">
       <div class="section-header">
         <div class="section-title"><span class="emoji">📊</span>工作周报</div>
-        <button class="btn btn-primary btn-sm" onclick="app.generateWeeklyReport()">📝 生成本周周报</button>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px">选择时间范围</div>
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">开始日期</label>
+            <input class="form-input" type="date" id="reportStart">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">结束日期</label>
+            <input class="form-input" type="date" id="reportEnd">
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" style="margin-top:10px" onclick="app.generateWeeklyReport()">📝 生成周报</button>
       </div>
       <div id="reportContent">
         <div class="empty-state">
           <div class="empty-icon">📊</div>
-          <p>点击上方按钮生成本周工作周报<br>（根据本周登记事项智能生成）</p>
+          <p>选择时间范围后点击"生成周报"<br>（根据所选时间段内登记事项智能生成）</p>
         </div>
       </div>
     </div>
@@ -827,8 +805,6 @@ class WorkBuddyApp {
     this.currentTab = 'todos';
     this.todoFilter = 'all';
     this.deferredPrompt = null;
-    this.recognition = null;
-    this.isRecording = false;
   }
 
   async init() {
@@ -1072,7 +1048,7 @@ class WorkBuddyApp {
       case 'ideas': this.renderIdeas(); break;
       case 'faqs': this.renderFaqs(); break;
       case 'suggestions': this.renderSuggestions(); break;
-      case 'report': break; // handled by generate button
+      case 'report': this.setDefaultReportDates(); break;
     }
   }
 
@@ -1301,22 +1277,92 @@ class WorkBuddyApp {
   // ========== TODAY ALERT ==========
   updateAlert() {
     const today = new Date().toISOString().split('T')[0];
-    const pendingToday = this.data.todos.filter(t => !t.done && t.dueDate === today);
+    // 只提醒：截止日期是今天 + 未完成 + 进度未到100%
+    const pendingToday = this.data.todos.filter(t => !t.done && t.progress < 100 && t.dueDate === today);
     const alertBar = document.getElementById('alertBar');
     const alertCount = document.getElementById('alertCount');
+    const alertText = document.getElementById('alertText');
+    
     if (pendingToday.length > 0) {
       alertBar.style.display = 'flex';
+      alertText.textContent = '今日有待办事项需要处理';
       alertCount.textContent = pendingToday.length;
     } else {
-      const overdue = this.data.todos.filter(t => !t.done && t.dueDate && t.dueDate < today);
+      // 第二优先级：检查逾期未完成的
+      const overdue = this.data.todos.filter(t => !t.done && t.progress < 100 && t.dueDate && t.dueDate < today);
       if (overdue.length > 0) {
         alertBar.style.display = 'flex';
-        document.getElementById('alertText').textContent = '有逾期未处理事项';
+        alertText.textContent = '有逾期未处理事项';
         alertCount.textContent = overdue.length;
       } else {
         alertBar.style.display = 'none';
       }
     }
+  }
+
+  // 点击今日提醒弹窗，显示今日待办列表
+  showTodayAlertTodos() {
+    const today = new Date().toISOString().split('T')[0];
+    const pendingToday = this.data.todos.filter(t => !t.done && t.progress < 100 && t.dueDate === today);
+    
+    if (pendingToday.length === 0) {
+      // 检查是否有逾期的
+      const overdue = this.data.todos.filter(t => !t.done && t.progress < 100 && t.dueDate && t.dueDate < today);
+      if (overdue.length > 0) {
+        this.showOverdueAlertTodos(overdue);
+        return;
+      }
+      return;
+    }
+
+    const catMap = { leader: '👔 领导交代', routine: '🔄 常态化', scene: '🎯 场景跟进', consult: '💬 机构咨询', other: '📌 其他' };
+    let html = `
+    <div class="modal-overlay" onclick="if(event.target===this)app.closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <h3>🔔 今日待办提醒</h3>
+        <p style="text-align:center;font-size:12px;color:var(--text-light);margin-bottom:12px">以下事项需要在今天处理（点击可直接编辑）</p>
+        ${pendingToday.map(t => `
+          <div class="todo-card" style="margin-bottom:8px;cursor:pointer" onclick="app.closeModal();app.editTodo('${t.id}')">
+            <span class="todo-badge ${t.progress > 0 ? 'badge-progress' : 'badge-pending'}">${t.progress > 0 ? '进行中 ' + t.progress + '%' : '待处理'}</span>
+            <div class="todo-title">${this.escapeHtml(t.title)}</div>
+            <div class="todo-meta">
+              <span>📅 ${t.dueTime || '今天'}</span>
+              <span>${catMap[t.category] || '📌 其他'}</span>
+              ${t.assigner ? `<span>👤 ${this.escapeHtml(t.assigner)}</span>` : ''}
+            </div>
+            ${t.progress > 0 ? `<div class="todo-progress"><div class="todo-progress-bar" style="width:${t.progress}%"></div></div>` : ''}
+          </div>
+        `).join('')}
+        <button class="btn btn-outline btn-block" style="margin-top:8px" onclick="app.switchTab('todos');app.closeModal()">📋 查看全部待办</button>
+        <button class="btn btn-outline btn-block" style="margin-top:6px" onclick="app.closeModal()">关闭</button>
+      </div>
+    </div>`;
+    this.showModal(html);
+  }
+
+  showOverdueAlertTodos(overdue) {
+    const catMap = { leader: '👔 领导交代', routine: '🔄 常态化', scene: '🎯 场景跟进', consult: '💬 机构咨询', other: '📌 其他' };
+    let html = `
+    <div class="modal-overlay" onclick="if(event.target===this)app.closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <h3>⚠️ 逾期未处理事项</h3>
+        <p style="text-align:center;font-size:12px;color:var(--danger);margin-bottom:12px">以下事项已超过截止日期，请尽快处理</p>
+        ${overdue.map(t => `
+          <div class="todo-card overdue" style="margin-bottom:8px;cursor:pointer" onclick="app.closeModal();app.editTodo('${t.id}')">
+            <span class="todo-badge badge-overdue">⚠ 逾期</span>
+            <div class="todo-title">${this.escapeHtml(t.title)}</div>
+            <div class="todo-meta">
+              <span>📅 ${t.dueDate} ${t.dueTime||''}</span>
+              <span>${catMap[t.category] || '📌 其他'}</span>
+              ${t.assigner ? `<span>👤 ${this.escapeHtml(t.assigner)}</span>` : ''}
+            </div>
+          </div>
+        `).join('')}
+        <button class="btn btn-outline btn-block" style="margin-top:8px" onclick="app.switchTab('todos');app.closeModal()">📋 查看全部待办</button>
+        <button class="btn btn-outline btn-block" style="margin-top:6px" onclick="app.closeModal()">关闭</button>
+      </div>
+    </div>`;
+    this.showModal(html);
   }
 
   // ========== IDEAS ==========
@@ -1676,15 +1722,36 @@ class WorkBuddyApp {
   }
 
   // ========== WEEKLY REPORT ==========
-  generateWeeklyReport() {
+  setDefaultReportDates() {
     const now = new Date();
     const dayOfWeek = now.getDay();
-    // Calculate this week's Monday
     const monday = new Date(now);
     monday.setDate(now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
-    monday.setHours(0,0,0,0);
     const sunday = new Date(monday);
     sunday.setDate(monday.getDate() + 6);
+    
+    const fmt = d => d.toISOString().split('T')[0];
+    const startEl = document.getElementById('reportStart');
+    const endEl = document.getElementById('reportEnd');
+    if (startEl && !startEl.value) startEl.value = fmt(monday);
+    if (endEl && !endEl.value) endEl.value = fmt(sunday);
+  }
+
+  generateWeeklyReport() {
+    const startDate = document.getElementById('reportStart')?.value;
+    const endDate = document.getElementById('reportEnd')?.value;
+    
+    if (!startDate || !endDate) {
+      this.showToast('请选择时间范围'); return;
+    }
+    if (startDate > endDate) {
+      this.showToast('开始日期不能晚于结束日期'); return;
+    }
+
+    const now = new Date();
+    const monday = new Date(startDate);
+    monday.setHours(0,0,0,0);
+    const sunday = new Date(endDate);
     sunday.setHours(23,59,59,59);
 
     const weekTodos = this.data.todos.filter(t => {
@@ -1712,11 +1779,11 @@ class WorkBuddyApp {
     </div>
 
     <div class="report-card">
-      <h4>一、本周工作完成情况</h4>
-      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px">本周共登记 ${weekTodos.length} 项待办，完成 ${doneTodos.length} 项，完成率 ${weekTodos.length ? Math.round(doneTodos.length/weekTodos.length*100) : 0}%</p>
+      <h4>一、本期工作完成情况</h4>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px">本期共登记 ${weekTodos.length} 项待办，完成 ${doneTodos.length} 项，完成率 ${weekTodos.length ? Math.round(doneTodos.length/weekTodos.length*100) : 0}%</p>
       <ul>
         ${doneTodos.map(t => `<li>✅ ${this.escapeHtml(t.title)} ${t.category==='leader'?'【领导交办】':''} ${t.assigner?'('+this.escapeHtml(t.assigner)+'安排)':''}</li>`).join('')}
-        ${doneTodos.length === 0 ? '<li style="color:var(--text-light)">本周暂无完成事项记录</li>' : ''}
+        ${doneTodos.length === 0 ? '<li style="color:var(--text-light)">本期暂无完成事项记录</li>' : ''}
       </ul>
     </div>
 
@@ -1732,18 +1799,17 @@ class WorkBuddyApp {
       <h4>三、思考与收获</h4>
       <ul>
         ${weekIdeas.map(i => `<li>💡 ${this.escapeHtml(i.title)}：${this.escapeHtml(i.content||'')}</li>`).join('')}
-        ${weekIdeas.length === 0 ? '<li style="color:var(--text-light)">本周暂无奇思妙想记录</li>' : ''}
+        ${weekIdeas.length === 0 ? '<li style="color:var(--text-light)">本期暂无奇思妙想记录</li>' : ''}
         ${weekFaqs.map(f => `<li>📝 整理问答：${this.escapeHtml(f.question)}</li>`).join('')}
       </ul>
     </div>
 
     <div class="report-card">
-      <h4>四、下周工作计划</h4>
+      <h4>四、下期工作计划</h4>
       <ul>
         ${pendingTodos.map(t => `<li>📌 继续推进：${this.escapeHtml(t.title)} ${t.dueDate?'- 截止'+t.dueDate:''}</li>`).join('')}
         <li>📌 持续优化信用卡业务培训体系，完善FAQ知识库</li>
         <li>📌 跟进营销台账数据，关注重点营销员业绩动态</li>
-        <li>📌 整理本周新增常见问答，产出标准回复模板</li>
         ${pendingTodos.length === 0 ? '<li style="color:var(--text-light)">根据实际情况动态调整工作计划</li>' : ''}
       </ul>
     </div>
@@ -1813,9 +1879,6 @@ class WorkBuddyApp {
           <div class="quick-cat" onclick="app.quickEntrySelect('faq')">
             <span class="cat-emoji">📚</span>常见问答
           </div>
-          <div class="quick-cat" onclick="app.startVoiceInput()">
-            <span class="cat-emoji">🎤</span>语音录入
-          </div>
         </div>
         <button class="btn btn-outline btn-block" style="margin-top:12px" onclick="app.closeModal()">取消</button>
       </div>
@@ -1825,10 +1888,6 @@ class WorkBuddyApp {
 
   quickEntrySelect(type) {
     this.closeModal();
-    if (type === 'voice') {
-      this.startVoiceInput();
-      return;
-    }
     this.openQuickTextEntry(type);
   }
 
@@ -1894,142 +1953,6 @@ class WorkBuddyApp {
     this.renderTab(type === 'idea' ? 'ideas' : type === 'faq' ? 'faqs' : 'todos');
     this.updateAlert();
     this.showToast('✅ 已登记');
-  }
-
-  // ========== VOICE INPUT ==========
-  startVoiceInput() {
-    this.closeModal();
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      this.showToast('您的浏览器不支持语音识别，请使用文本录入');
-      return;
-    }
-
-    let html = `
-    <div class="modal-overlay" onclick="app.stopVoiceInput()">
-      <div class="modal-sheet voice-modal" onclick="event.stopPropagation()">
-        <h3>🎤 语音录入</h3>
-        <p style="font-size:12px;color:var(--text-light)">请选择分类后开始说话</p>
-        <div style="display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap">
-          <button class="btn btn-sm btn-outline" id="voiceCatTodo" onclick="app.setVoiceCategory('todo')">📋 待办</button>
-          <button class="btn btn-sm btn-outline" id="voiceCatIdea" onclick="app.setVoiceCategory('idea')">💡 奇思妙想</button>
-          <button class="btn btn-sm btn-outline" id="voiceCatFaq" onclick="app.setVoiceCategory('faq')">📚 问答</button>
-        </div>
-        <div class="voice-btn" id="voiceBtn" onclick="app.toggleVoiceRecord()">🎤</div>
-        <p style="font-size:11px;color:var(--text-light)" id="voiceHint">点击麦克风开始录音</p>
-        <div class="voice-text" id="voiceText"></div>
-        <div style="display:flex;gap:8px;margin-top:12px">
-          <button class="btn btn-primary btn-block" id="voiceSaveBtn" onclick="app.saveVoiceResult()" disabled>💾 保存</button>
-          <button class="btn btn-outline btn-block" onclick="app.stopVoiceInput()">取消</button>
-        </div>
-      </div>
-    </div>`;
-    this.showModal(html);
-    this.voiceCategory = 'todo';
-    document.getElementById('voiceCatTodo').classList.add('active');
-  }
-
-  setVoiceCategory(cat) {
-    this.voiceCategory = cat;
-    document.querySelectorAll('#voiceCatTodo, #voiceCatIdea, #voiceCatFaq').forEach(b => b.classList.remove('active'));
-    const el = document.getElementById('voiceCat' + cat.charAt(0).toUpperCase() + cat.slice(1));
-    if (el) el.classList.add('active');
-  }
-
-  toggleVoiceRecord() {
-    if (this.isRecording) {
-      this.stopRecording();
-    } else {
-      this.startRecording();
-    }
-  }
-
-  startRecording() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) return;
-    this.recognition = new SpeechRecognition();
-    this.recognition.lang = 'zh-CN';
-    this.recognition.continuous = true;
-    this.recognition.interimResults = true;
-    this.voiceResult = '';
-
-    this.recognition.onresult = (event) => {
-      let interim = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        if (event.results[i].isFinal) {
-          this.voiceResult += event.results[i][0].transcript;
-        } else {
-          interim += event.results[i][0].transcript;
-        }
-      }
-      document.getElementById('voiceText').textContent = this.voiceResult + interim;
-    };
-
-    this.recognition.onerror = (e) => {
-      this.showToast('语音识别出错: ' + e.error);
-      this.stopRecording();
-    };
-
-    this.recognition.start();
-    this.isRecording = true;
-    const btn = document.getElementById('voiceBtn');
-    if (btn) { btn.textContent = '⏹'; btn.classList.add('recording'); }
-    document.getElementById('voiceHint').textContent = '正在录音中...';
-    document.getElementById('voiceSaveBtn').disabled = true;
-  }
-
-  stopRecording() {
-    if (this.recognition) {
-      this.recognition.stop();
-      this.recognition = null;
-    }
-    this.isRecording = false;
-    const btn = document.getElementById('voiceBtn');
-    if (btn) { btn.textContent = '🎤'; btn.classList.remove('recording'); }
-    document.getElementById('voiceHint').textContent = '录音结束，确认后保存';
-    document.getElementById('voiceSaveBtn').disabled = !this.voiceResult.trim();
-  }
-
-  saveVoiceResult() {
-    const text = this.voiceResult.trim();
-    if (!text) { this.showToast('没有识别到内容'); return; }
-    const now = new Date();
-
-    switch(this.voiceCategory) {
-      case 'todo':
-        this.data.todos.push({
-          id: this.genId(), title: text, category: 'other',
-          dueDate: now.toISOString().split('T')[0],
-          dueTime: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,
-          assigner: '', notes: '', done: false, progress: 0,
-          createdAt: now.toISOString(), updatedAt: now.toISOString()
-        });
-        break;
-      case 'idea':
-        this.data.ideas.push({
-          id: this.genId(), title: text.substring(0,50), content: text,
-          tags: [], createdBy: '',
-          createdAt: now.toISOString(), updatedAt: now.toISOString()
-        });
-        break;
-      case 'faq':
-        this.data.faqs.push({
-          id: this.genId(), category: '', question: text, answer: '',
-          createdBy: '', createdAt: now.toISOString(), updatedAt: now.toISOString()
-        });
-        break;
-    }
-    this.syncSaveData();
-    this.stopVoiceInput();
-    this.renderTab(this.voiceCategory === 'idea' ? 'ideas' : this.voiceCategory === 'faq' ? 'faqs' : 'todos');
-    this.updateAlert();
-    this.showToast('✅ 语音内容已登记');
-  }
-
-  stopVoiceInput() {
-    if (this.isRecording) this.stopRecording();
-    this.voiceResult = '';
-    this.closeModal();
   }
 
   // ========== EXPORT ==========
@@ -2142,7 +2065,6 @@ class WorkBuddyApp {
 
   closeModal() {
     document.getElementById('modalContainer').innerHTML = '';
-    if (this.isRecording) this.stopRecording();
   }
 
   showToast(msg) {
