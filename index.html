@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="干就完了！">
+<meta name="theme-color" content="#FF6B35">
+<title>干就完了！</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root {
+  --primary: #FF6B35;
+  --primary-dark: #E55A2B;
+  --primary-light: #FFF0EB;
+  --bg: #F5F6FA;
+  --card: #FFFFFF;
+  --text: #1A1A2E;
+  --text-secondary: #6B7280;
+  --text-light: #9CA3AF;
+  --border: #E5E7EB;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --info: #3B82F6;
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-xs: 6px;
+  --nav-height: 64px;
+  --header-height: 56px;
+  --safe-bottom: env(safe-area-inset-bottom, 16px);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-container {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  position: relative;
+  background: var(--bg);
+}
+
+/* Header */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: linear-gradient(135deg, #FF6B35 0%, #FF8F5E 100%);
+  padding: 12px 16px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  box-shadow: 0 2px 12px rgba(255,107,53,0.25);
+}
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.app-logo {
+  font-size: 20px;
+  font-weight: 800;
+  color: #FFF;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.app-logo .icon { font-size: 24px; }
+.header-actions { display: flex; gap: 8px; }
+.header-btn {
+  background: rgba(255,255,255,0.2);
+  border: none;
+  color: #FFF;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+.header-btn:active { background: rgba(255,255,255,0.35); }
+
+/* Alert Bar */
+.alert-bar {
+  background: #FFF3CD;
+  border: 1px solid #FFECB5;
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  margin: 10px 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #856404;
+  cursor: pointer;
+  animation: pulseAlert 2s infinite;
+}
+@keyframes pulseAlert {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,53,0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(255,107,53,0); }
+}
+.alert-bar .icon { font-size: 18px; flex-shrink: 0; }
+.alert-bar .count {
+  background: var(--danger);
+  color: #FFF;
+  border-radius: 50%;
+  min-width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  margin-left: auto;
+}
+
+/* Main Content */
+.main-content {
+  padding: 10px 16px 120px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Tab Pages */
+.tab-page { display: none; animation: fadeIn 0.25s ease; }
+.tab-page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Section Header */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.section-title .emoji { font-size: 18px; }
+.section-count {
+  font-size: 12px;
+  color: var(--text-light);
+  background: #F3F4F6;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+/* Todo Category */
+.todo-category { margin-bottom: 16px; }
+.cat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  cursor: pointer;
+  padding: 6px 0;
+}
+.cat-name {
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.cat-count {
+  font-size: 11px;
+  color: var(--text-light);
+}
+
+/* Todo Card */
+.todo-card {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  box-shadow: var(--shadow);
+  border-left: 4px solid var(--primary);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  position: relative;
+}
+.todo-card:active { transform: scale(0.985); }
+.todo-card.done { opacity: 0.6; border-left-color: var(--success); }
+.todo-card.overdue { border-left-color: var(--danger); }
+.todo-card .todo-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  padding-right: 30px;
+}
+.todo-card .todo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.todo-card .todo-meta span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.todo-card .todo-progress {
+  margin-top: 8px;
+  height: 4px;
+  background: #F3F4F6;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.todo-card .todo-progress-bar {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+.todo-card .todo-badge {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 600;
+}
+.badge-pending { background: #FEF3C7; color: #92400E; }
+.badge-done { background: #D1FAE5; color: #065F46; }
+.badge-overdue { background: #FEE2E2; color: #991B1B; }
+.badge-progress { background: #DBEAFE; color: #1E40AF; }
+
+/* Cards */
+.card {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+}
+.card-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+/* Idea Card */
+.idea-card {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.idea-card:active { transform: scale(0.985); }
+.idea-card .idea-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.idea-card .idea-bulb { font-size: 20px; flex-shrink: 0; }
+.idea-card .idea-title { font-size: 14px; font-weight: 600; flex: 1; }
+.idea-card .idea-content {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 6px;
+}
+.idea-card .idea-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.idea-card .idea-tag {
+  font-size: 10px;
+  background: var(--primary-light);
+  color: var(--primary);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.idea-card .idea-meta {
+  font-size: 11px;
+  color: var(--text-light);
+  display: flex;
+  gap: 10px;
+}
+
+/* FAQ Card */
+.faq-card {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+}
+.faq-card .faq-category {
+  font-size: 10px;
+  background: #E0E7FF;
+  color: #4338CA;
+  padding: 2px 8px;
+  border-radius: 10px;
+  display: inline-block;
+  margin-bottom: 6px;
+}
+.faq-card .faq-q {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+.faq-card .faq-a {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.faq-card .faq-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Suggestion Card */
+.suggestion-card {
+  background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  margin-bottom: 10px;
+  color: #FFF;
+  box-shadow: var(--shadow-lg);
+}
+.suggestion-card h4 {
+  font-size: 14px;
+  margin-bottom: 6px;
+  opacity: 0.9;
+}
+.suggestion-card p {
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.85;
+}
+
+/* Weekly Report */
+.report-card {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+}
+.report-card h4 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.report-card ul { padding-left: 18px; }
+.report-card li {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  line-height: 1.5;
+}
+
+/* Buttons */
+.btn {
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.btn:active { transform: scale(0.96); }
+.btn-primary { background: var(--primary); color: #FFF; }
+.btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+.btn-sm { padding: 5px 12px; font-size: 11px; border-radius: 14px; }
+.btn-block { width: 100%; justify-content: center; }
+.btn-icon {
+  width: 32px; height: 32px; border-radius: 50%; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Search Bar */
+.search-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.search-input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  font-size: 13px;
+  background: var(--card);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-input:focus { border-color: var(--primary); }
+
+/* FAB */
+.fab {
+  position: fixed;
+  bottom: 90px;
+  right: calc(50% - 220px);
+  z-index: 90;
+}
+@media (min-width: 480px) {
+  .fab { right: calc(50% - 210px); }
+}
+.fab-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #FFF;
+  border: none;
+  font-size: 24px;
+  box-shadow: 0 4px 16px rgba(255,107,53,0.4);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fab-btn:active { transform: scale(0.9); }
+
+/* Bottom Nav */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  background: var(--card);
+  display: flex;
+  border-top: 1px solid var(--border);
+  padding-bottom: var(--safe-bottom);
+  z-index: 100;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-light);
+  transition: color 0.2s;
+  font-size: 10px;
+  gap: 4px;
+}
+.nav-item .nav-icon { font-size: 20px; }
+.nav-item.active { color: var(--primary); font-weight: 600; }
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+.modal-sheet {
+  background: var(--card);
+  width: 100%;
+  max-width: 480px;
+  border-radius: 20px 20px 0 0;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 20px 16px;
+  padding-bottom: calc(20px + var(--safe-bottom));
+  animation: slideUp 0.3s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-sheet h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  text-align: center;
+}
+.form-group { margin-bottom: 12px; }
+.form-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  display: block;
+}
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-xs);
+  font-size: 14px;
+  background: #FAFAFA;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--primary); background: #FFF; }
+.form-textarea { min-height: 80px; resize: vertical; }
+.form-row { display: flex; gap: 8px; }
+.form-row > * { flex: 1; }
+
+/* Voice Modal */
+.voice-modal {
+  text-align: center;
+  padding: 30px 20px;
+}
+.voice-btn {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 3px solid var(--primary);
+  background: var(--primary-light);
+  font-size: 36px;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin: 20px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.voice-btn.recording {
+  background: var(--danger);
+  border-color: var(--danger);
+  animation: pulseRecord 1s infinite;
+}
+@keyframes pulseRecord {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5); }
+  50% { box-shadow: 0 0 0 16px rgba(239,68,68,0); }
+}
+.voice-text {
+  font-size: 14px;
+  color: var(--text-secondary);
+  min-height: 40px;
+  padding: 8px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: #FFF;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 13px;
+  z-index: 300;
+  animation: toastIn 0.3s ease;
+  box-shadow: var(--shadow-lg);
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+/* Quick Entry Modal */
+.quick-entry-categories {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.quick-cat {
+  padding: 12px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--card);
+}
+.quick-cat:active { border-color: var(--primary); background: var(--primary-light); }
+.quick-cat .cat-emoji { font-size: 24px; display: block; margin-bottom: 4px; }
+
+/* Filter chips */
+.filter-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.filter-chips::-webkit-scrollbar { display: none; }
+.filter-chip {
+  padding: 6px 14px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--card);
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.filter-chip.active { background: var(--primary); color: #FFF; border-color: var(--primary); }
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-light);
+}
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 10px; }
+.empty-state p { font-size: 13px; }
+
+/* Poster Modal */
+.poster-preview {
+  background: linear-gradient(135deg, #667EEA 0%, #764BA2 100%);
+  color: #FFF;
+  padding: 30px 24px;
+  border-radius: 16px;
+  margin: 16px 0;
+  text-align: center;
+}
+.poster-preview .poster-q {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.poster-preview .poster-a {
+  font-size: 14px;
+  line-height: 1.6;
+  opacity: 0.9;
+}
+.poster-preview .poster-cat {
+  display: inline-block;
+  background: rgba(255,255,255,0.2);
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 11px;
+  margin-bottom: 10px;
+}
+
+/* Install Banner */
+.install-banner {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin: 10px 16px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  cursor: pointer;
+}
+.install-banner .close-banner {
+  margin-left: auto;
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  color: var(--text-light);
+}
+
+/* Export Section */
+.export-section {
+  margin-bottom: 12px;
+}
+
+/* scrollbar */
+::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+
+<div class="app-container" id="appContainer">
+  <!-- Header -->
+  <div class="app-header">
+    <div class="header-top">
+      <div class="app-logo">
+        <span class="icon">🔥</span>干就完了！
+      </div>
+      <div class="header-actions">
+        <button class="header-btn" onclick="app.openExportModal()" title="导出">📤</button>
+      </div>
+    </div>
+    <div id="alertBar" class="alert-bar" style="display:none" onclick="app.switchTab('todos')">
+      <span class="icon">🔔</span>
+      <span id="alertText">今日有待办事项需要处理</span>
+      <span class="count" id="alertCount">0</span>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content" id="mainContent">
+    <!-- Tab: Todos -->
+    <div class="tab-page active" id="tab-todos">
+      <div class="filter-chips" id="todoFilterChips">
+        <div class="filter-chip active" data-filter="all" onclick="app.filterTodos('all', this)">全部</div>
+        <div class="filter-chip" data-filter="leader" onclick="app.filterTodos('leader', this)">领导交代</div>
+        <div class="filter-chip" data-filter="routine" onclick="app.filterTodos('routine', this)">常态化</div>
+        <div class="filter-chip" data-filter="scene" onclick="app.filterTodos('scene', this)">场景跟进</div>
+        <div class="filter-chip" data-filter="consult" onclick="app.filterTodos('consult', this)">机构咨询</div>
+        <div class="filter-chip" data-filter="other" onclick="app.filterTodos('other', this)">其他</div>
+      </div>
+      <div id="todoList"></div>
+    </div>
+
+    <!-- Tab: Ideas -->
+    <div class="tab-page" id="tab-ideas">
+      <div class="search-bar">
+        <input class="search-input" id="ideaSearch" placeholder="🔍 搜索奇思妙想..." oninput="app.searchIdeas()">
+      </div>
+      <div id="ideaList"></div>
+    </div>
+
+    <!-- Tab: FAQ -->
+    <div class="tab-page" id="tab-faqs">
+      <div class="search-bar">
+        <input class="search-input" id="faqSearch" placeholder="🔍 搜索常见问答..." oninput="app.searchFaqs()">
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <button class="btn btn-outline btn-sm" onclick="app.generateFaqPoster()">📜 生成知识小海报</button>
+        <button class="btn btn-outline btn-sm" onclick="app.exportFaqs()">📥 导出问答Excel</button>
+      </div>
+      <div id="faqList"></div>
+    </div>
+
+    <!-- Tab: Suggestions -->
+    <div class="tab-page" id="tab-suggestions">
+      <div class="section-header">
+        <div class="section-title"><span class="emoji">💬</span>WorkBuddy 小建议</div>
+        <button class="btn btn-primary btn-sm" onclick="app.refreshSuggestions()">🔄 刷新建议</button>
+      </div>
+      <div id="suggestionList"></div>
+    </div>
+
+    <!-- Tab: Weekly Report -->
+    <div class="tab-page" id="tab-report">
+      <div class="section-header">
+        <div class="section-title"><span class="emoji">📊</span>工作周报</div>
+        <button class="btn btn-primary btn-sm" onclick="app.generateWeeklyReport()">📝 生成本周周报</button>
+      </div>
+      <div id="reportContent">
+        <div class="empty-state">
+          <div class="empty-icon">📊</div>
+          <p>点击上方按钮生成本周工作周报<br>（根据本周登记事项智能生成）</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav" id="bottomNav">
+    <button class="nav-item active" data-tab="todos" onclick="app.switchTab('todos')">
+      <span class="nav-icon">📋</span>待办
+    </button>
+    <button class="nav-item" data-tab="ideas" onclick="app.switchTab('ideas')">
+      <span class="nav-icon">💡</span>奇思妙想
+    </button>
+    <button class="nav-item" data-tab="faqs" onclick="app.switchTab('faqs')">
+      <span class="nav-icon">📚</span>问答库
+    </button>
+    <button class="nav-item" data-tab="suggestions" onclick="app.switchTab('suggestions')">
+      <span class="nav-icon">💬</span>小建议
+    </button>
+    <button class="nav-item" data-tab="report" onclick="app.switchTab('report')">
+      <span class="nav-icon">📊</span>周报
+    </button>
+  </div>
+
+  <!-- FAB: Quick Entry -->
+  <div class="fab">
+    <button class="fab-btn" onclick="app.openQuickEntry()" title="快速录入">＋</button>
+  </div>
+</div>
+
+<!-- Modal Container -->
+<div id="modalContainer"></div>
+
+<!-- Toast Container -->
+<div id="toastContainer"></div>
+
+<script>
+// ==================== App Core ====================
+class WorkBuddyApp {
+  constructor() {
+    this.data = this.loadData();
+    this.currentTab = 'todos';
+    this.todoFilter = 'all';
+    this.deferredPrompt = null;
+    this.recognition = null;
+    this.isRecording = false;
+  }
+
+  init() {
+    this.setupPWA();
+    this.render();
+    this.updateAlert();
+    // Check for Friday weekly report
+    this.checkWeeklyReportReminder();
+  }
+
+  // ========== DATA MANAGEMENT ==========
+  loadData() {
+    try {
+      const raw = localStorage.getItem('workbuddy_data');
+      if (raw) return JSON.parse(raw);
+    } catch(e) {}
+    return {
+      todos: [],
+      ideas: [],
+      faqs: [],
+      settings: { userName: '', lastReportDate: '' }
+    };
+  }
+
+  saveData() {
+    localStorage.setItem('workbuddy_data', JSON.stringify(this.data));
+  }
+
+  genId() { return 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6); }
+
+  // ========== PWA ==========
+  setupPWA() {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      this.deferredPrompt = e;
+      const banner = document.createElement('div');
+      banner.className = 'install-banner';
+      banner.id = 'installBanner';
+      banner.innerHTML = '<span>📱</span> 点击安装"干就完了！"到手机桌面 <button class="close-banner" onclick="this.parentElement.remove()">×</button>';
+      banner.onclick = () => { this.installApp(); banner.remove(); };
+      const header = document.querySelector('.app-header');
+      header.after(banner);
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  }
+
+  async installApp() {
+    if (this.deferredPrompt) {
+      this.deferredPrompt.prompt();
+      const result = await this.deferredPrompt.userChoice;
+      this.deferredPrompt = null;
+    } else {
+      this.showToast('如无法安装，请在浏览器菜单中选择"添加到主屏幕"');
+    }
+  }
+
+  // ========== NAVIGATION ==========
+  switchTab(tab) {
+    this.currentTab = tab;
+    document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const page = document.getElementById('tab-' + tab);
+    if (page) page.classList.add('active');
+    const nav = document.querySelector(`.nav-item[data-tab="${tab}"]`);
+    if (nav) nav.classList.add('active');
+    this.renderTab(tab);
+    document.getElementById('mainContent').scrollTop = 0;
+  }
+
+  renderTab(tab) {
+    switch(tab) {
+      case 'todos': this.renderTodos(); break;
+      case 'ideas': this.renderIdeas(); break;
+      case 'faqs': this.renderFaqs(); break;
+      case 'suggestions': this.renderSuggestions(); break;
+      case 'report': break; // handled by generate button
+    }
+  }
+
+  render() {
+    this.renderTodos();
+    this.renderIdeas();
+    this.renderFaqs();
+  }
+
+  // ========== TODOS ==========
+  renderTodos() {
+    const container = document.getElementById('todoList');
+    const todos = this.getFilteredTodos();
+    if (todos.length === 0) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p>暂无待办事项<br>点击右下角 + 快速添加</p></div>`;
+      return;
+    }
+
+    const categories = [
+      { key: 'leader', name: '领导交代事项', color: '#EF4444', emoji: '👔' },
+      { key: 'routine', name: '常态化事项', color: '#3B82F6', emoji: '🔄' },
+      { key: 'scene', name: '场景跟进事项', color: '#F59E0B', emoji: '🎯' },
+      { key: 'consult', name: '机构个人咨询事项', color: '#8B5CF6', emoji: '💬' },
+      { key: 'other', name: '其他事项', color: '#6B7280', emoji: '📌' }
+    ];
+
+    let html = '';
+    const grouped = {};
+    categories.forEach(c => { grouped[c.key] = []; });
+    todos.forEach(t => {
+      if (grouped[t.category]) grouped[t.category].push(t);
+      else grouped['other'].push(t);
+    });
+
+    categories.forEach(cat => {
+      const items = grouped[cat.key];
+      if (items.length === 0) return;
+      html += `<div class="todo-category">
+        <div class="cat-header">
+          <div class="cat-name"><span class="cat-dot" style="background:${cat.color}"></span>${cat.emoji} ${cat.name}</div>
+          <div class="cat-count">${items.length}项</div>
+        </div>`;
+      items.forEach(t => {
+        const dueDate = t.dueDate || '';
+        const dueTime = t.dueTime || '';
+        const isOverdue = dueDate && !t.done && new Date(dueDate + 'T' + (dueTime || '23:59')) < new Date();
+        const statusClass = t.done ? 'done' : (isOverdue ? 'overdue' : '');
+        const badgeClass = t.done ? 'badge-done' : (isOverdue ? 'badge-overdue' : (t.progress > 0 ? 'badge-progress' : 'badge-pending'));
+        const badgeText = t.done ? '✓ 完成' : (isOverdue ? '⚠ 逾期' : (t.progress > 0 ? '进行中' : '待处理'));
+        html += `<div class="todo-card ${statusClass}" onclick="app.editTodo('${t.id}')">
+          <span class="todo-badge ${badgeClass}">${badgeText}</span>
+          <div class="todo-title">${this.escapeHtml(t.title)}</div>
+          <div class="todo-meta">
+            <span>📅 ${dueDate || '未设置'}${dueTime ? ' ' + dueTime : ''}</span>
+            ${t.assigner ? `<span>👤 ${this.escapeHtml(t.assigner)}</span>` : ''}
+            ${t.notes ? `<span>📝 ${this.escapeHtml(t.notes.substring(0,20))}${t.notes.length>20?'...':''}</span>` : ''}
+          </div>
+          ${t.progress > 0 && !t.done ? `<div class="todo-progress"><div class="todo-progress-bar" style="width:${t.progress}%"></div></div>` : ''}
+        </div>`;
+      });
+      html += '</div>';
+    });
+    container.innerHTML = html;
+  }
+
+  getFilteredTodos() {
+    let todos = [...this.data.todos].sort((a,b) => {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      if (!a.dueDate) return 1;
+      if (!b.dueDate) return -1;
+      return a.dueDate.localeCompare(b.dueDate);
+    });
+    if (this.todoFilter !== 'all') {
+      todos = todos.filter(t => t.category === this.todoFilter);
+    }
+    return todos;
+  }
+
+  filterTodos(filter, el) {
+    this.todoFilter = filter;
+    document.querySelectorAll('#todoFilterChips .filter-chip').forEach(c => c.classList.remove('active'));
+    if (el) el.classList.add('active');
+    this.renderTodos();
+  }
+
+  openTodoForm(todo = null) {
+    const isEdit = !!todo;
+    const title = isEdit ? '编辑待办事项' : '新增待办事项';
+    const categories = [
+      { key: 'leader', name: '👔 领导交代事项' },
+      { key: 'routine', name: '🔄 常态化事项' },
+      { key: 'scene', name: '🎯 场景跟进事项' },
+      { key: 'consult', name: '💬 机构个人咨询事项' },
+      { key: 'other', name: '📌 其他事项' }
+    ];
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+    let catOptions = categories.map(c =>
+      `<option value="${c.key}" ${todo && todo.category===c.key?'selected':''}>${c.name}</option>`
+    ).join('');
+
+    let html = `
+    <div class="modal-overlay" onclick="if(event.target===this)app.closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <h3>${title}</h3>
+        <div class="form-group">
+          <label class="form-label">事项标题 *</label>
+          <input class="form-input" id="todoTitle" value="${todo ? this.escapeHtml(todo.title) : ''}" placeholder="请输入待办事项内容">
+        </div>
+        <div class="form-group">
+          <label class="form-label">分类</label>
+          <select class="form-select" id="todoCat">${catOptions}</select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">截止日期</label>
+            <input class="form-input" type="date" id="todoDate" value="${todo ? todo.dueDate : todayStr}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">截止时间</label>
+            <input class="form-input" type="time" id="todoTime" value="${todo ? todo.dueTime : timeStr}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">安排人 / 发起人</label>
+          <input class="form-input" id="todoAssigner" value="${todo ? this.escapeHtml(todo.assigner||'') : ''}" placeholder="谁安排/发起的？">
+        </div>
+        <div class="form-group">
+          <label class="form-label">备注（进度和概况）</label>
+          <textarea class="form-textarea" id="todoNotes" placeholder="记录进度和大概情况...">${todo ? this.escapeHtml(todo.notes||'') : ''}</textarea>
+        </div>
+        ${isEdit ? `
+        <div class="form-group">
+          <label class="form-label">完成状态</label>
+          <select class="form-select" id="todoStatus">
+            <option value="pending" ${!todo.done?'selected':''}>待处理</option>
+            <option value="done" ${todo.done?'selected':''}>已完成</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">进度 (${todo.progress||0}%)</label>
+          <input class="form-input" type="range" min="0" max="100" value="${todo.progress||0}" id="todoProgress" oninput="document.getElementById('progressVal').textContent=this.value+'%'">
+          <span id="progressVal" style="font-size:12px;color:var(--text-light)">${todo.progress||0}%</span>
+        </div>` : `
+        <input type="hidden" id="todoStatus" value="pending">
+        <input type="hidden" id="todoProgress" value="0">
+        `}
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <button class="btn btn-primary btn-block" onclick="app.saveTodo('${todo ? todo.id : ''}')">💾 保存</button>
+          ${isEdit ? `<button class="btn btn-outline btn-block" style="color:var(--danger)" onclick="app.deleteTodo('${todo.id}')">🗑 删除</button>` : ''}
+        </div>
+        <button class="btn btn-outline btn-block" style="margin-top:6px" onclick="app.closeModal()">取消</button>
+      </div>
+    </div>`;
+    this.showModal(html);
+  }
+
+  saveTodo(id) {
+    const title = document.getElementById('todoTitle').value.trim();
+    if (!title) { this.showToast('请输入事项标题'); return; }
+    const category = document.getElementById('todoCat').value;
+    const dueDate = document.getElementById('todoDate').value;
+    const dueTime = document.getElementById('todoTime').value;
+    const assigner = document.getElementById('todoAssigner').value.trim();
+    const notes = document.getElementById('todoNotes').value.trim();
+    const done = document.getElementById('todoStatus').value === 'done';
+    const progress = parseInt(document.getElementById('todoProgress')?.value || '0');
+
+    if (id) {
+      const idx = this.data.todos.findIndex(t => t.id === id);
+      if (idx >= 0) {
+        this.data.todos[idx] = { ...this.data.todos[idx], title, category, dueDate, dueTime, assigner, notes, done, progress, updatedAt: new Date().toISOString() };
+      }
+    } else {
+      this.data.todos.push({
+        id: this.genId(), title, category, dueDate, dueTime, assigner, notes,
+        done: false, progress: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+      });
+    }
+    this.saveData();
+    this.closeModal();
+    this.renderTodos();
+    this.updateAlert();
+    this.showToast(id ? '✅ 待办事项已更新' : '✅ 待办事项已添加');
+  }
+
+  editTodo(id) {
+    const todo = this.data.todos.find(t => t.id === id);
+    if (!todo) return;
+    this.openTodoForm(todo);
+  }
+
+  deleteTodo(id) {
+    if (!confirm('确定要删除这个待办事项吗？')) return;
+    this.data.todos = this.data.todos.filter(t => t.id !== id);
+    this.saveData();
+    this.closeModal();
+    this.renderTodos();
+    this.updateAlert();
+    this.showToast('🗑 已删除');
+  }
+
+  // Quick add todo
+  quickAddTodo(title, category = 'other', dueDate = null, dueTime = null, assigner = '') {
+    const now = new Date();
+    this.data.todos.push({
+      id: this.genId(),
+      title,
+      category,
+      dueDate: dueDate || now.toISOString().split('T')[0],
+      dueTime: dueTime || `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,
+      assigner,
+      notes: '',
+      done: false,
+      progress: 0,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString()
+    });
+    this.saveData();
+    this.renderTodos();
+    this.updateAlert();
+  }
+
+  // ========== TODAY ALERT ==========
+  updateAlert() {
+    const today = new Date().toISOString().split('T')[0];
+    const pendingToday = this.data.todos.filter(t => !t.done && t.dueDate === today);
+    const alertBar = document.getElementById('alertBar');
+    const alertCount = document.getElementById('alertCount');
+    if (pendingToday.length > 0) {
+      alertBar.style.display = 'flex';
+      alertCount.textContent = pendingToday.length;
+    } else {
+      const overdue = this.data.todos.filter(t => !t.done && t.dueDate && t.dueDate < today);
+      if (overdue.length > 0) {
+        alertBar.style.display = 'flex';
+        document.getElementById('alertText').textContent = '有逾期未处理事项';
+        alertCount.textContent = overdue.length;
+      } else {
+        alertBar.style.display = 'none';
+      }
+    }
+  }
+
+  // ========== IDEAS ==========
+  renderIdeas() {
+    const container = document.getElementById('ideaList');
+    const keyword = (document.getElementById('ideaSearch')?.value || '').toLowerCase();
+    let ideas = [...this.data.ideas].sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+    if (keyword) {
+      ideas = ideas.filter(i =>
+        (i.title||'').toLowerCase().includes(keyword) ||
+        (i.content||'').toLowerCase().includes(keyword) ||
+        (i.tags||[]).some(t => t.toLowerCase().includes(keyword))
+      );
+    }
+    if (ideas.length === 0) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">💡</div><p>${keyword ? '没有搜索结果' : '暂无奇思妙想<br>点击右下角 + 记录灵感'}</p></div>`;
+      return;
+    }
+    container.innerHTML = ideas.map(i => `
+      <div class="idea-card" onclick="app.editIdea('${i.id}')">
+        <div class="idea-header">
+          <span class="idea-bulb">💡</span>
+          <span class="idea-title">${this.escapeHtml(i.title)}</span>
+        </div>
+        ${i.content ? `<div class="idea-content">${this.escapeHtml(i.content)}</div>` : ''}
+        ${i.tags && i.tags.length ? `<div class="idea-tags">${i.tags.map(t => `<span class="idea-tag">${this.escapeHtml(t)}</span>`).join('')}</div>` : ''}
+        <div class="idea-meta">
+          <span>👤 ${this.escapeHtml(i.createdBy || '我')}</span>
+          <span>📅 ${this.formatDate(i.createdAt)}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  searchIdeas() { this.renderIdeas(); }
+
+  openIdeaForm(idea = null) {
+    const isEdit = !!idea;
+    const title = isEdit ? '编辑奇思妙想' : '记录奇思妙想';
+    let html = `
+    <div class="modal-overlay" onclick="if(event.target===this)app.closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <h3>${title}</h3>
+        <div class="form-group">
+          <label class="form-label">标题 *</label>
+          <input class="form-input" id="ideaTitle" value="${idea ? this.escapeHtml(idea.title) : ''}" placeholder="给这个点子起个名字">
+        </div>
+        <div class="form-group">
+          <label class="form-label">内容</label>
+          <textarea class="form-textarea" id="ideaContent" placeholder="详细记录你的想法...">${idea ? this.escapeHtml(idea.content||'') : ''}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">标签（用逗号分隔）</label>
+          <input class="form-input" id="ideaTags" value="${idea ? (idea.tags||[]).join(', ') : ''}" placeholder="如：营销, 培训, 创新">
+        </div>
+        <div class="form-group">
+          <label class="form-label">记录人</label>
+          <input class="form-input" id="ideaAuthor" value="${idea ? this.escapeHtml(idea.createdBy||'') : ''}" placeholder="谁的想法？">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <button class="btn btn-primary btn-block" onclick="app.saveIdea('${idea ? idea.id : ''}')">💾 保存</button>
+          ${isEdit ? `<button class="btn btn-outline btn-block" style="color:var(--danger)" onclick="app.deleteIdea('${idea.id}')">🗑 删除</button>` : ''}
+        </div>
+        <button class="btn btn-outline btn-block" style="margin-top:6px" onclick="app.closeModal()">取消</button>
+      </div>
+    </div>`;
+    this.showModal(html);
+  }
+
+  saveIdea(id) {
+    const title = document.getElementById('ideaTitle').value.trim();
+    if (!title) { this.showToast('请输入标题'); return; }
+    const content = document.getElementById('ideaContent').value.trim();
+    const tagsStr = document.getElementById('ideaTags').value.trim();
+    const createdBy = document.getElementById('ideaAuthor').value.trim();
+    const tags = tagsStr ? tagsStr.split(/[,，]/).map(t => t.trim()).filter(Boolean) : [];
+
+    if (id) {
+      const idx = this.data.ideas.findIndex(i => i.id === id);
+      if (idx >= 0) {
+        this.data.ideas[idx] = { ...this.data.ideas[idx], title, content, tags, createdBy, updatedAt: new Date().toISOString() };
+      }
+    } else {
+      this.data.ideas.push({
+        id: this.genId(), title, content, tags, createdBy,
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+      });
+    }
+    this.saveData();
+    this.closeModal();
+    this.renderIdeas();
+    this.showToast(id ? '💡 已更新' : '💡 新点子已记录');
+  }
+
+  editIdea(id) {
+    const idea = this.data.ideas.find(i => i.id === id);
+    if (!idea) return;
+    this.openIdeaForm(idea);
+  }
+
+  deleteIdea(id) {
+    if (!confirm('确定要删除这个奇思妙想吗？')) return;
+    this.data.ideas = this.data.ideas.filter(i => i.id !== id);
+    this.saveData();
+    this.closeModal();
+    this.renderIdeas();
+    this.showToast('🗑 已删除');
+  }
+
+  quickAddIdea(title, content = '', tags = [], createdBy = '') {
+    this.data.ideas.push({
+      id: this.genId(), title, content, tags, createdBy,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    });
+    this.saveData();
+    this.renderIdeas();
+  }
+
+  // ========== FAQ ==========
+  renderFaqs() {
+    const container = document.getElementById('faqList');
+    const keyword = (document.getElementById('faqSearch')?.value || '').toLowerCase();
+    let faqs = [...this.data.faqs].sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+    if (keyword) {
+      faqs = faqs.filter(f =>
+        (f.question||'').toLowerCase().includes(keyword) ||
+        (f.answer||'').toLowerCase().includes(keyword) ||
+        (f.category||'').toLowerCase().includes(keyword)
+      );
+    }
+    if (faqs.length === 0) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">📚</div><p>${keyword ? '没有搜索结果' : '暂无常见问答<br>点击右下角 + 添加问答'}</p></div>`;
+      return;
+    }
+    container.innerHTML = faqs.map(f => `
+      <div class="faq-card">
+        <span class="faq-category">${this.escapeHtml(f.category || '未分类')}</span>
+        <div class="faq-q">❓ ${this.escapeHtml(f.question)}</div>
+        <div class="faq-a">💡 ${this.escapeHtml(f.answer)}</div>
+        <div style="font-size:11px;color:var(--text-light);margin-top:4px">👤 ${this.escapeHtml(f.createdBy||'')} · ${this.formatDate(f.createdAt)}</div>
+        <div class="faq-actions">
+          <button class="btn btn-outline btn-sm" onclick="app.showPoster('${f.id}')">📜 海报</button>
+          <button class="btn btn-outline btn-sm" onclick="app.editFaq('${f.id}')">✏️ 编辑</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  searchFaqs() { this.renderFaqs(); }
+
+  openFaqForm(faq = null) {
+    const isEdit = !!faq;
+    const title = isEdit ? '编辑常见问答' : '新增常见问答';
+    let html = `
+    <div class="modal-overlay" onclick="if(event.target===this)app.closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <h3>${title}</h3>
+        <div class="form-group">
+          <label class="form-label">分类</label>
+          <input class="form-input" id="faqCat" value="${faq ? this.escapeHtml(faq.category||'') : ''}" placeholder="如：信用卡业务、培训相关、系统操作">
+        </div>
+        <div class="form-group">
+          <label class="form-label">问题 *</label>
+          <input class="form-input" id="faqQ" value="${faq ? this.escapeHtml(faq.question) : ''}" placeholder="输入常见问题">
+        </div>
+        <div class="form-group">
+          <label class="form-label">回答 *</label>
+          <textarea class="form-textarea" id="faqA" placeholder="输入标准回答...">${faq ? this.escapeHtml(faq.answer||'') : ''}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">提问人</label>
+          <input class="form-input" id="faqAuthor" value="${faq ? this.escapeHtml(faq.createdBy||'') : ''}" placeholder="谁提的问题？">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <button class="btn btn-primary btn-block" onclick="app.saveFaq('${faq ? faq.id : ''}')">💾 保存</button>
+          ${isEdit ? `<button class="btn btn-outline btn-block" style="color:var(--danger)" onclick="app.deleteFaq('${faq.id}')">🗑 删除</button>` : ''}
+        </div>
+        <button class="btn btn-outline btn-block" style="margin-top:6px" onclick="app.closeModal()">取消</button>
+      </div>
+    </div>`;
+    this.showModal(html);
+  }
+
+  saveFaq(id) {
+    const category = document.getElementById('faqCat').value.trim();
+    const question = document.getElementById('faqQ').value.trim();
+    const answer = document.getElementById('faqA').value.trim();
+    const createdBy = document.getElementById('faqAuthor').value.trim();
+    if (!question || !answer) { this.showToast('请填写问题和回答'); return; }
+
+    if (id) {
+      const idx = this.data.faqs.findIndex(f => f.id === id);
+      if (idx >= 0) {
+        this.data.faqs[idx] = { ...this.data.faqs[idx], category, question, answer, createdBy, updatedAt: new Date().toISOString() };
+      }
+    } else {
+      this.data.faqs.push({
+        id: this.genId(), category, question, answer, createdBy,
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+      });
+    }
+    this.saveData();
+    this.closeModal();
+    this.renderFaqs();
+    this.showToast(id ? '📚 问答已更新' : '📚 问答已添加');
+  }
+
+  editFaq(id) {
+    const faq = this.data.faqs.find(f => f.id === id);
+    if (!faq) return;
+    this.openFaqForm(faq);
+  }
+
+  deleteFaq(id) {
+    if (!confirm('确定要删除这个问答吗？')) return;
+    this.data.faqs = this.data.faqs.filter(f => f.id !== id);
+    this.saveData();
+    this.closeModal();
+    this.renderFaqs();
+    this.showToast('🗑 已删除');
+  }
+
+  quickAddFaq(category, question, answer, createdBy = '') {
+    this.data.faqs.push({
+      id: this.genId(), category, question, answer, createdBy,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    });
+    this.saveData();
+    this.renderFaqs();
+  }
+
+  // FAQ Poster
+  showPoster(id) {
+    const faq = this.data.faqs.find(f => f.id === id);
+    if (!faq) return;
+    let html = `
+    <div class="modal-overlay" onclick="if(event.target===this)app.closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <h3>📜 知识小海报</h3>
+        <div class="poster-preview" id="posterPreview">
+          <div class="poster-cat">${this.escapeHtml(faq.category || '知识分享')}</div>
+          <div class="poster-q">❓ ${this.escapeHtml(faq.question)}</div>
+          <div class="poster-a">${this.escapeHtml(faq.answer)}</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary btn-block" onclick="app.savePoster('${id}')">📥 保存海报图片</button>
+          <button class="btn btn-outline btn-block" onclick="app.closeModal()">关闭</button>
+        </div>
+      </div>
+    </div>`;
+    this.showModal(html);
+  }
+
+  savePoster(id) {
+    const el = document.getElementById('posterPreview');
+    if (!el) return;
+    // Simple approach: open print dialog or use html2canvas
+    this.showToast('📥 长按海报图片即可保存到相册');
+  }
+
+  generateFaqPoster() {
+    if (this.data.faqs.length === 0) {
+      this.showToast('暂无问答内容，请先添加'); return;
+    }
+    const faq = this.data.faqs[this.data.faqs.length - 1];
+    this.showPoster(faq.id);
+  }
+
+  exportFaqs() {
+    if (this.data.faqs.length === 0) {
+      this.showToast('暂无问答内容'); return;
+    }
+    this.exportToExcel(
+      this.data.faqs.map(f => ({
+        '分类': f.category || '',
+        '问题': f.question,
+        '回答': f.answer,
+        '提问人': f.createdBy || '',
+        '登记时间': this.formatDate(f.createdAt)
+      })),
+      '常见问答汇总'
+    );
+  }
+
+  // ========== SUGGESTIONS ==========
+  renderSuggestions() {
+    const container = document.getElementById('suggestionList');
+    const suggestions = this.generateSuggestions();
+    if (suggestions.length === 0) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">💬</div><p>使用一段时间后<br>WorkBuddy会给出智能建议</p></div>`;
+      return;
+    }
+    container.innerHTML = suggestions.map((s, i) => `
+      <div class="suggestion-card">
+        <h4>💡 建议 ${i+1}：${this.escapeHtml(s.title)}</h4>
+        <p>${this.escapeHtml(s.content)}</p>
+      </div>
+    `).join('');
+  }
+
+  refreshSuggestions() {
+    this.renderSuggestions();
+    this.showToast('🔄 建议已刷新');
+  }
+
+  generateSuggestions() {
+    const suggestions = [];
+    const todos = this.data.todos;
+    const today = new Date().toISOString().split('T')[0];
+
+    // Check for overdue todos
+    const overdue = todos.filter(t => !t.done && t.dueDate && t.dueDate < today);
+    if (overdue.length > 0) {
+      suggestions.push({
+        title: '逾期事项提醒',
+        content: `当前有 ${overdue.length} 项逾期未完成，建议优先处理：${overdue.map(t=>t.title).join('、')}。可将复杂任务拆解为小步骤，逐一攻克。`
+      });
+    }
+
+    // Check for today's todos
+    const todayTodos = todos.filter(t => !t.done && t.dueDate === today);
+    if (todayTodos.length > 0) {
+      suggestions.push({
+        title: '今日工作聚焦',
+        content: `今天有 ${todayTodos.length} 项待办，建议按优先级排序处理。上午精力充沛时可先处理需要深度思考的任务，下午适合沟通协调类工作。`
+      });
+    }
+
+    // Leadership tasks
+    const leaderTasks = todos.filter(t => t.category === 'leader' && !t.done);
+    if (leaderTasks.length > 0) {
+      suggestions.push({
+        title: '领导交办事项跟进',
+        content: `领导交代的 ${leaderTasks.length} 项任务需重点关注。建议定期主动向领导汇报进展，遇到困难及时沟通，展现主动性和责任心。`
+      });
+    }
+
+    // Training suggestion (based on user's context)
+    suggestions.push({
+      title: '培训赋能建议',
+      content: '结合近期信用卡业务培训工作，建议整理常见问题（FAQ）形成标准化应答手册，便于分支行同事快速查阅。同时可制作知识小海报，通过线上渠道分享给一线营销人员，提升培训覆盖效率。'
+    });
+
+    // Data analysis
+    suggestions.push({
+      title: '数据驱动管理',
+      content: '建议定期对营销台账数据进行分析，识别业绩突出的营销员方法论，形成可复制的优秀案例。同时关注业绩波动较大的同事，及时提供针对性辅导。数据可视化的复盘材料能有效支撑管理决策。'
+    });
+
+    // Work organization
+    suggestions.push({
+      title: '工作方法优化',
+      content: '善用"四象限法则"管理待办：重要紧急→立即处理，重要不紧急→制定计划，紧急不重要→授权他人，不紧急不重要→减少投入。每天下班前花5分钟规划次日工作重点。'
+    });
+
+    return suggestions;
+  }
+
+  // ========== WEEKLY REPORT ==========
+  generateWeeklyReport() {
+    const now = new Date();
+    const dayOfWeek = now.getDay();
+    // Calculate this week's Monday
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+    monday.setHours(0,0,0,0);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    sunday.setHours(23,59,59,59);
+
+    const weekTodos = this.data.todos.filter(t => {
+      const d = new Date(t.createdAt);
+      return d >= monday && d <= sunday;
+    });
+    const doneTodos = weekTodos.filter(t => t.done);
+    const pendingTodos = weekTodos.filter(t => !t.done);
+    const weekIdeas = this.data.ideas.filter(i => {
+      const d = new Date(i.createdAt);
+      return d >= monday && d <= sunday;
+    });
+    const weekFaqs = this.data.faqs.filter(f => {
+      const d = new Date(f.createdAt);
+      return d >= monday && d <= sunday;
+    });
+
+    const formatD = d => `${d.getMonth()+1}月${d.getDate()}日`;
+    const dateRange = `${formatD(monday)} - ${formatD(sunday)}`;
+
+    let html = `
+    <div class="report-card">
+      <h4>📅 ${dateRange} 工作周报</h4>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:10px">生成时间：${now.toLocaleString('zh-CN')}</p>
+    </div>
+
+    <div class="report-card">
+      <h4>一、本周工作完成情况</h4>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px">本周共登记 ${weekTodos.length} 项待办，完成 ${doneTodos.length} 项，完成率 ${weekTodos.length ? Math.round(doneTodos.length/weekTodos.length*100) : 0}%</p>
+      <ul>
+        ${doneTodos.map(t => `<li>✅ ${this.escapeHtml(t.title)} ${t.category==='leader'?'【领导交办】':''} ${t.assigner?'('+this.escapeHtml(t.assigner)+'安排)':''}</li>`).join('')}
+        ${doneTodos.length === 0 ? '<li style="color:var(--text-light)">本周暂无完成事项记录</li>' : ''}
+      </ul>
+    </div>
+
+    <div class="report-card">
+      <h4>二、待推进事项</h4>
+      <ul>
+        ${pendingTodos.map(t => `<li>⏳ ${this.escapeHtml(t.title)} ${t.dueDate?'【截止：'+t.dueDate+(t.dueTime?' '+t.dueTime:'')+'】':''} ${t.assigner?'('+this.escapeHtml(t.assigner)+'安排)':''}</li>`).join('')}
+        ${pendingTodos.length === 0 ? '<li style="color:var(--text-light)">所有事项已处理完毕</li>' : ''}
+      </ul>
+    </div>
+
+    <div class="report-card">
+      <h4>三、思考与收获</h4>
+      <ul>
+        ${weekIdeas.map(i => `<li>💡 ${this.escapeHtml(i.title)}：${this.escapeHtml(i.content||'')}</li>`).join('')}
+        ${weekIdeas.length === 0 ? '<li style="color:var(--text-light)">本周暂无奇思妙想记录</li>' : ''}
+        ${weekFaqs.map(f => `<li>📝 整理问答：${this.escapeHtml(f.question)}</li>`).join('')}
+      </ul>
+    </div>
+
+    <div class="report-card">
+      <h4>四、下周工作计划</h4>
+      <ul>
+        ${pendingTodos.map(t => `<li>📌 继续推进：${this.escapeHtml(t.title)} ${t.dueDate?'- 截止'+t.dueDate:''}</li>`).join('')}
+        <li>📌 持续优化信用卡业务培训体系，完善FAQ知识库</li>
+        <li>📌 跟进营销台账数据，关注重点营销员业绩动态</li>
+        <li>📌 整理本周新增常见问答，产出标准回复模板</li>
+        ${pendingTodos.length === 0 ? '<li style="color:var(--text-light)">根据实际情况动态调整工作计划</li>' : ''}
+      </ul>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn btn-primary btn-block" onclick="app.exportReport()">📥 导出周报Excel</button>
+    </div>`;
+
+    document.getElementById('reportContent').innerHTML = html;
+    this.data.settings.lastReportDate = now.toISOString().split('T')[0];
+    this.saveData();
+    this.showToast('📊 周报已生成');
+  }
+
+  exportReport() {
+    const now = new Date();
+    const weekStr = `第${this.getWeekNumber(now)}周`;
+    const reportEl = document.getElementById('reportContent');
+    if (!reportEl) return;
+    const cards = reportEl.querySelectorAll('.report-card');
+    const rows = [];
+    cards.forEach(card => {
+      const title = card.querySelector('h4')?.textContent || '';
+      const items = card.querySelectorAll('li');
+      items.forEach(li => {
+        rows.push({ '板块': title, '内容': li.textContent.trim() });
+      });
+    });
+    this.exportToExcel(rows, `工作周报_${weekStr}`);
+  }
+
+  getWeekNumber(d) {
+    const start = new Date(d.getFullYear(), 0, 1);
+    const diff = (d - start + (start.getTimezoneOffset() - d.getTimezoneOffset()) * 60000) / 86400000;
+    return Math.ceil((diff + start.getDay() + 1) / 7);
+  }
+
+  checkWeeklyReportReminder() {
+    const now = new Date();
+    if (now.getDay() === 5 && now.getHours() >= 16 && now.getHours() < 17) {
+      const today = now.toISOString().split('T')[0];
+      if (this.data.settings.lastReportDate !== today) {
+        setTimeout(() => {
+          if (confirm('📊 今天是周五，快到下班时间了！是否需要生成本周工作周报？')) {
+            this.switchTab('report');
+            this.generateWeeklyReport();
+          }
+        }, 5000);
+      }
+    }
+  }
+
+  // ========== QUICK ENTRY ==========
+  openQuickEntry() {
+    let html = `
+    <div class="modal-overlay" onclick="if(event.target===this)app.closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <h3>⚡ 快速录入</h3>
+        <p style="text-align:center;font-size:12px;color:var(--text-light);margin-bottom:12px">选择分类后，可说或写内容自动登记</p>
+        <div class="quick-entry-categories">
+          <div class="quick-cat" onclick="app.quickEntrySelect('todo')">
+            <span class="cat-emoji">📋</span>待办事项
+          </div>
+          <div class="quick-cat" onclick="app.quickEntrySelect('idea')">
+            <span class="cat-emoji">💡</span>奇思妙想
+          </div>
+          <div class="quick-cat" onclick="app.quickEntrySelect('faq')">
+            <span class="cat-emoji">📚</span>常见问答
+          </div>
+          <div class="quick-cat" onclick="app.startVoiceInput()">
+            <span class="cat-emoji">🎤</span>语音录入
+          </div>
+        </div>
+        <button class="btn btn-outline btn-block" style="margin-top:12px" onclick="app.closeModal()">取消</button>
+      </div>
+    </div>`;
+    this.showModal(html);
+  }
+
+  quickEntrySelect(type) {
+    this.closeModal();
+    if (type === 'voice') {
+      this.startVoiceInput();
+      return;
+    }
+    this.openQuickTextEntry(type);
+  }
+
+  openQuickTextEntry(type) {
+    const titles = { todo: '快速添加待办', idea: '快速记录想法', faq: '快速添加问答' };
+    const placeholders = {
+      todo: '输入待办事项内容...（系统会自动设置今天日期）',
+      idea: '输入你的奇思妙想...',
+      faq: '输入问答内容（问题：xxx 回答：xxx）...'
+    };
+    let html = `
+    <div class="modal-overlay" onclick="if(event.target===this)app.closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <h3>⚡ ${titles[type]}</h3>
+        <div class="form-group">
+          <textarea class="form-textarea" id="quickText" placeholder="${placeholders[type]}" rows="4"></textarea>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary btn-block" onclick="app.processQuickEntry('${type}')">💾 保存</button>
+          <button class="btn btn-outline btn-block" onclick="app.closeModal()">取消</button>
+        </div>
+      </div>
+    </div>`;
+    this.showModal(html);
+    setTimeout(() => document.getElementById('quickText')?.focus(), 300);
+  }
+
+  processQuickEntry(type) {
+    const text = document.getElementById('quickText')?.value.trim();
+    if (!text) { this.showToast('请输入内容'); return; }
+    const now = new Date();
+
+    switch(type) {
+      case 'todo':
+        this.data.todos.push({
+          id: this.genId(), title: text, category: 'other',
+          dueDate: now.toISOString().split('T')[0],
+          dueTime: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,
+          assigner: '', notes: '', done: false, progress: 0,
+          createdAt: now.toISOString(), updatedAt: now.toISOString()
+        });
+        break;
+      case 'idea':
+        this.data.ideas.push({
+          id: this.genId(), title: text.substring(0, 50), content: text,
+          tags: [], createdBy: '',
+          createdAt: now.toISOString(), updatedAt: now.toISOString()
+        });
+        break;
+      case 'faq':
+        // Try to parse Q&A
+        const qMatch = text.match(/[问Q]：?(.+?)[答A]：?(.+)/);
+        const question = qMatch ? qMatch[1].trim() : text;
+        const answer = qMatch ? qMatch[2].trim() : '';
+        this.data.faqs.push({
+          id: this.genId(), category: '', question, answer,
+          createdBy: '', createdAt: now.toISOString(), updatedAt: now.toISOString()
+        });
+        break;
+    }
+    this.saveData();
+    this.closeModal();
+    this.renderTab(type === 'idea' ? 'ideas' : type === 'faq' ? 'faqs' : 'todos');
+    this.updateAlert();
+    this.showToast('✅ 已登记');
+  }
+
+  // ========== VOICE INPUT ==========
+  startVoiceInput() {
+    this.closeModal();
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      this.showToast('您的浏览器不支持语音识别，请使用文本录入');
+      return;
+    }
+
+    let html = `
+    <div class="modal-overlay" onclick="app.stopVoiceInput()">
+      <div class="modal-sheet voice-modal" onclick="event.stopPropagation()">
+        <h3>🎤 语音录入</h3>
+        <p style="font-size:12px;color:var(--text-light)">请选择分类后开始说话</p>
+        <div style="display:flex;gap:8px;justify-content:center;margin:10px 0;flex-wrap:wrap">
+          <button class="btn btn-sm btn-outline" id="voiceCatTodo" onclick="app.setVoiceCategory('todo')">📋 待办</button>
+          <button class="btn btn-sm btn-outline" id="voiceCatIdea" onclick="app.setVoiceCategory('idea')">💡 奇思妙想</button>
+          <button class="btn btn-sm btn-outline" id="voiceCatFaq" onclick="app.setVoiceCategory('faq')">📚 问答</button>
+        </div>
+        <div class="voice-btn" id="voiceBtn" onclick="app.toggleVoiceRecord()">🎤</div>
+        <p style="font-size:11px;color:var(--text-light)" id="voiceHint">点击麦克风开始录音</p>
+        <div class="voice-text" id="voiceText"></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn btn-primary btn-block" id="voiceSaveBtn" onclick="app.saveVoiceResult()" disabled>💾 保存</button>
+          <button class="btn btn-outline btn-block" onclick="app.stopVoiceInput()">取消</button>
+        </div>
+      </div>
+    </div>`;
+    this.showModal(html);
+    this.voiceCategory = 'todo';
+    document.getElementById('voiceCatTodo').classList.add('active');
+  }
+
+  setVoiceCategory(cat) {
+    this.voiceCategory = cat;
+    document.querySelectorAll('#voiceCatTodo, #voiceCatIdea, #voiceCatFaq').forEach(b => b.classList.remove('active'));
+    const el = document.getElementById('voiceCat' + cat.charAt(0).toUpperCase() + cat.slice(1));
+    if (el) el.classList.add('active');
+  }
+
+  toggleVoiceRecord() {
+    if (this.isRecording) {
+      this.stopRecording();
+    } else {
+      this.startRecording();
+    }
+  }
+
+  startRecording() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+    this.recognition = new SpeechRecognition();
+    this.recognition.lang = 'zh-CN';
+    this.recognition.continuous = true;
+    this.recognition.interimResults = true;
+    this.voiceResult = '';
+
+    this.recognition.onresult = (event) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) {
+          this.voiceResult += event.results[i][0].transcript;
+        } else {
+          interim += event.results[i][0].transcript;
+        }
+      }
+      document.getElementById('voiceText').textContent = this.voiceResult + interim;
+    };
+
+    this.recognition.onerror = (e) => {
+      this.showToast('语音识别出错: ' + e.error);
+      this.stopRecording();
+    };
+
+    this.recognition.start();
+    this.isRecording = true;
+    const btn = document.getElementById('voiceBtn');
+    if (btn) { btn.textContent = '⏹'; btn.classList.add('recording'); }
+    document.getElementById('voiceHint').textContent = '正在录音中...';
+    document.getElementById('voiceSaveBtn').disabled = true;
+  }
+
+  stopRecording() {
+    if (this.recognition) {
+      this.recognition.stop();
+      this.recognition = null;
+    }
+    this.isRecording = false;
+    const btn = document.getElementById('voiceBtn');
+    if (btn) { btn.textContent = '🎤'; btn.classList.remove('recording'); }
+    document.getElementById('voiceHint').textContent = '录音结束，确认后保存';
+    document.getElementById('voiceSaveBtn').disabled = !this.voiceResult.trim();
+  }
+
+  saveVoiceResult() {
+    const text = this.voiceResult.trim();
+    if (!text) { this.showToast('没有识别到内容'); return; }
+    const now = new Date();
+
+    switch(this.voiceCategory) {
+      case 'todo':
+        this.data.todos.push({
+          id: this.genId(), title: text, category: 'other',
+          dueDate: now.toISOString().split('T')[0],
+          dueTime: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,
+          assigner: '', notes: '', done: false, progress: 0,
+          createdAt: now.toISOString(), updatedAt: now.toISOString()
+        });
+        break;
+      case 'idea':
+        this.data.ideas.push({
+          id: this.genId(), title: text.substring(0,50), content: text,
+          tags: [], createdBy: '',
+          createdAt: now.toISOString(), updatedAt: now.toISOString()
+        });
+        break;
+      case 'faq':
+        this.data.faqs.push({
+          id: this.genId(), category: '', question: text, answer: '',
+          createdBy: '', createdAt: now.toISOString(), updatedAt: now.toISOString()
+        });
+        break;
+    }
+    this.saveData();
+    this.stopVoiceInput();
+    this.renderTab(this.voiceCategory === 'idea' ? 'ideas' : this.voiceCategory === 'faq' ? 'faqs' : 'todos');
+    this.updateAlert();
+    this.showToast('✅ 语音内容已登记');
+  }
+
+  stopVoiceInput() {
+    if (this.isRecording) this.stopRecording();
+    this.voiceResult = '';
+    this.closeModal();
+  }
+
+  // ========== EXPORT ==========
+  openExportModal() {
+    const today = new Date().toISOString().split('T')[0];
+    let html = `
+    <div class="modal-overlay" onclick="if(event.target===this)app.closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <h3>📤 导出数据</h3>
+        <div class="form-group">
+          <label class="form-label">选择时间范围</label>
+          <div class="form-row">
+            <input class="form-input" type="date" id="exportStart" value="2026-01-01">
+            <input class="form-input" type="date" id="exportEnd" value="${today}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">导出内容</label>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <label style="font-size:13px"><input type="checkbox" id="expTodos" checked> 待办事项</label>
+            <label style="font-size:13px"><input type="checkbox" id="expIdeas" checked> 奇思妙想</label>
+            <label style="font-size:13px"><input type="checkbox" id="expFaqs" checked> 常见问答</label>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="app.doExport()">📥 导出 Excel</button>
+        <button class="btn btn-outline btn-block" style="margin-top:6px" onclick="app.closeModal()">取消</button>
+      </div>
+    </div>`;
+    this.showModal(html);
+  }
+
+  doExport() {
+    const startDate = document.getElementById('exportStart').value;
+    const endDate = document.getElementById('exportEnd').value;
+    const expTodos = document.getElementById('expTodos').checked;
+    const expIdeas = document.getElementById('expIdeas').checked;
+    const expFaqs = document.getElementById('expFaqs').checked;
+
+    const isInRange = (d) => {
+      if (!d) return true;
+      const date = d.substring(0, 10);
+      return date >= startDate && date <= endDate;
+    };
+
+    // Combine into multi-sheet export using a simple approach
+    let csvContent = '\uFEFF'; // BOM for Chinese
+
+    if (expTodos) {
+      csvContent += '=== 待办事项 ===\n';
+      csvContent += '标题,分类,截止日期,截止时间,安排人,状态,进度,备注,登记时间\n';
+      this.data.todos.filter(t => isInRange(t.createdAt)).forEach(t => {
+        csvContent += `"${t.title}","${this.getCatName(t.category)}","${t.dueDate}","${t.dueTime}","${t.assigner||''}","${t.done?'已完成':'待处理'}","${t.progress}%","${(t.notes||'').replace(/"/g,'""')}","${this.formatDate(t.createdAt)}"\n`;
+      });
+      csvContent += '\n';
+    }
+
+    if (expIdeas) {
+      csvContent += '=== 奇思妙想 ===\n';
+      csvContent += '标题,内容,标签,记录人,登记时间\n';
+      this.data.ideas.filter(i => isInRange(i.createdAt)).forEach(i => {
+        csvContent += `"${i.title}","${(i.content||'').replace(/"/g,'""')}","${(i.tags||[]).join('/')}","${i.createdBy||''}","${this.formatDate(i.createdAt)}"\n`;
+      });
+      csvContent += '\n';
+    }
+
+    if (expFaqs) {
+      csvContent += '=== 常见问答 ===\n';
+      csvContent += '分类,问题,回答,提问人,登记时间\n';
+      this.data.faqs.filter(f => isInRange(f.createdAt)).forEach(f => {
+        csvContent += `"${f.category||''}","${f.question.replace(/"/g,'""')}","${(f.answer||'').replace(/"/g,'""')}","${f.createdBy||''}","${this.formatDate(f.createdAt)}"\n`;
+      });
+    }
+
+    if (csvContent === '\uFEFF') { this.showToast('所选范围暂无数据'); return; }
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `工作台数据导出_${startDate}_${endDate}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.closeModal();
+    this.showToast('📥 导出成功（可用Excel打开CSV文件）');
+  }
+
+  exportToExcel(dataArray, filename) {
+    let csv = '\uFEFF';
+    if (dataArray.length > 0) {
+      const headers = Object.keys(dataArray[0]);
+      csv += headers.join(',') + '\n';
+      dataArray.forEach(row => {
+        csv += headers.map(h => `"${String(row[h]||'').replace(/"/g,'""')}"`).join(',') + '\n';
+      });
+    }
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${filename}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.showToast('📥 导出成功');
+  }
+
+  // ========== UTILS ==========
+  showModal(html) {
+    document.getElementById('modalContainer').innerHTML = html;
+  }
+
+  closeModal() {
+    document.getElementById('modalContainer').innerHTML = '';
+    if (this.isRecording) this.stopRecording();
+  }
+
+  showToast(msg) {
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 2500);
+  }
+
+  escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  formatDate(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  }
+
+  getCatName(key) {
+    const map = { leader: '领导交代事项', routine: '常态化事项', scene: '场景跟进事项', consult: '机构个人咨询事项', other: '其他事项' };
+    return map[key] || key;
+  }
+}
+
+// ========== INIT ==========
+const app = new WorkBuddyApp();
+app.init();
+
+// Add some sample data for demo if empty
+if (app.data.todos.length === 0 && app.data.ideas.length === 0 && app.data.faqs.length === 0) {
+  const now = new Date();
+  const today = now.toISOString().split('T')[0];
+  const tomorrow = new Date(now);
+  tomorrow.setDate(now.getDate()+1);
+  const tmrw = tomorrow.toISOString().split('T')[0];
+
+  app.data.todos = [
+    { id: app.genId(), title: '完成6月信用卡培训通知拟定', category: 'leader', dueDate: today, dueTime: '17:00', assigner: '张行长', notes: '已起草初稿，待领导审核', done: false, progress: 60, createdAt: new Date(now-86400000*2).toISOString(), updatedAt: now.toISOString() },
+    { id: app.genId(), title: '整理营销员曹佩业绩分析报告', category: 'routine', dueDate: tmrw, dueTime: '12:00', assigner: '', notes: '数据已收集，需制作PPT', done: false, progress: 30, createdAt: new Date(now-86400000).toISOString(), updatedAt: now.toISOString() },
+    { id: app.genId(), title: '更新培训课件PPT', category: 'scene', dueDate: today, dueTime: '18:00', assigner: '', notes: '第3-5页需要修改', done: false, progress: 50, createdAt: new Date(now-86400000*3).toISOString(), updatedAt: now.toISOString() },
+    { id: app.genId(), title: '回复分支行信用卡政策咨询', category: 'consult', dueDate: today, dueTime: '15:00', assigner: '李经理', notes: '关于积分兑换规则的疑问', done: false, progress: 0, createdAt: new Date(now-86400000).toISOString(), updatedAt: now.toISOString() },
+    { id: app.genId(), title: '上周培训签到表归档', category: 'routine', dueDate: today, dueTime: '17:00', assigner: '', notes: '', done: true, progress: 100, createdAt: new Date(now-86400000*5).toISOString(), updatedAt: now.toISOString() },
+    { id: app.genId(), title: '周例会材料准备', category: 'other', dueDate: tmrw, dueTime: '09:00', assigner: '', notes: '需要上周数据汇总', done: false, progress: 20, createdAt: now.toISOString(), updatedAt: now.toISOString() },
+  ];
+
+  app.data.ideas = [
+    { id: app.genId(), title: '信用卡营销"场景化培训"模式', content: '将培训内容嵌入到具体营销场景中，如餐饮商户驻点、社区活动等真实场景教学，提升一线人员的实战能力。', tags: ['培训', '营销', '创新'], createdBy: '', createdAt: new Date(now-86400000*3).toISOString(), updatedAt: now.toISOString() },
+    { id: app.genId(), title: '每周优秀案例分享机制', content: '每周围绕一个营销案例进行全员分享和复盘，形成"案例库"供新员工学习。', tags: ['案例', '分享', '新人培训'], createdBy: '', createdAt: new Date(now-86400000*2).toISOString(), updatedAt: now.toISOString() },
+  ];
+
+  app.data.faqs = [
+    { id: app.genId(), category: '信用卡业务', question: '信用卡积分有效期是多久？', answer: '兴业银行信用卡积分有效期为2年，从积分入账之日起计算。建议持卡人关注积分到期时间，在有效期内使用。', createdBy: '李经理', createdAt: new Date(now-86400000*4).toISOString(), updatedAt: now.toISOString() },
+    { id: app.genId(), category: '培训相关', question: '信用卡培训课件在哪里下载？', answer: '培训课件统一上传至分行内网"培训资料"板块，路径：内网首页→业务培训→信用卡业务→课件下载。也可联系培训管理员获取最新版本。', createdBy: '王同事', createdAt: new Date(now-86400000*2).toISOString(), updatedAt: now.toISOString() },
+    { id: app.genId(), category: '系统操作', question: '如何查询营销台账数据？', answer: '登录营销管理系统→数据查询→信用卡营销台账，选择时间范围和机构，即可导出Excel报表进行分析。', createdBy: '赵同事', createdAt: new Date(now-86400000).toISOString(), updatedAt: now.toISOString() },
+  ];
+
+  app.saveData();
+  app.render();
+  app.updateAlert();
+}
+</script>
+</body>
+</html>
