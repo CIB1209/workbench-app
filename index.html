@@ -714,8 +714,13 @@ body {
         <span class="icon">🔥</span>干就完了！
       </div>
       <div class="header-actions">
-        <button class="header-btn" onclick="app.openExportModal()" title="导出">📤</button>
+        <button class="header-btn" onclick="app.exportBackup()" title="备份数据">💾</button>
+        <button class="header-btn" onclick="app.importBackup()" title="恢复数据">📥</button>
+        <button class="header-btn" onclick="app.openExportModal()" title="导出Excel">📤</button>
       </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+      <span id="saveStatus" style="font-size:10px;color:rgba(255,255,255,0.7)"></span>
     </div>
     <div id="alertBar" class="alert-bar" style="display:none" onclick="app.switchTab('todos')">
       <span class="icon">🔔</span>
@@ -826,30 +831,195 @@ class WorkBuddyApp {
     this.isRecording = false;
   }
 
-  init() {
+  async   async init() {
     this.setupPWA();
+    
+    // If localStorage was empty, try to restore from IndexedDB
+    if (this.data.todos.length === 0 && this.data.ideas.length === 0 && this.data.faqs.length === 0) {
+      const idbData = await this.loadFromIndexedDB();
+      if (idbData && (idbData.todos?.length > 0 || idbData.ideas?.length > 0 || idbData.faqs?.length > 0)) {
+        this.data = idbData;
+        this.syncSaveData();
+        console.log('Data restored from IndexedDB backup');
+      }
+    }
+    
+    // Add sample data only if completely empty (no localStorage, no IndexedDB)
+    if (this.data.todos.length === 0 && this.data.ideas.length === 0 && this.data.faqs.length === 0) {
+      this.initSampleData();
+    }
+    
     this.render();
     this.updateAlert();
+    this.updateSaveIndicator();
     // Check for Friday weekly report
     this.checkWeeklyReportReminder();
   }
 
+  initSampleData() {
+    const now = new Date();
+    const today = now.toISOString().split('T')[0];
+    const tomorrow = new Date(now);
+    tomorrow.setDate(now.getDate()+1);
+    const tmrw = tomorrow.toISOString().split('T')[0];
+
+    this.data.todos = [
+      { id: this.genId(), title: '完成6月信用卡培训通知拟定', category: 'leader', dueDate: today, dueTime: '17:00', assigner: '张行长', notes: '已起草初稿，待领导审核', done: false, progress: 60, createdAt: new Date(now-86400000*2).toISOString(), updatedAt: now.toISOString() },
+      { id: this.genId(), title: '整理营销员曹佩业绩分析报告', category: 'routine', dueDate: tmrw, dueTime: '12:00', assigner: '', notes: '数据已收集，需制作PPT', done: false, progress: 30, createdAt: new Date(now-86400000).toISOString(), updatedAt: now.toISOString() },
+      { id: this.genId(), title: '更新培训课件PPT', category: 'scene', dueDate: today, dueTime: '18:00', assigner: '', notes: '第3-5页需要修改', done: false, progress: 50, createdAt: new Date(now-86400000*3).toISOString(), updatedAt: now.toISOString() },
+      { id: this.genId(), title: '回复分支行信用卡政策咨询', category: 'consult', dueDate: today, dueTime: '15:00', assigner: '李经理', notes: '关于积分兑换规则的疑问', done: false, progress: 0, createdAt: new Date(now-86400000).toISOString(), updatedAt: now.toISOString() },
+      { id: this.genId(), title: '上周培训签到表归档', category: 'routine', dueDate: today, dueTime: '17:00', assigner: '', notes: '', done: true, progress: 100, createdAt: new Date(now-86400000*5).toISOString(), updatedAt: now.toISOString() },
+      { id: this.genId(), title: '周例会材料准备', category: 'other', dueDate: tmrw, dueTime: '09:00', assigner: '', notes: '需要上周数据汇总', done: false, progress: 20, createdAt: now.toISOString(), updatedAt: now.toISOString() },
+    ];
+
+    this.data.ideas = [
+      { id: this.genId(), title: '信用卡营销"场景化培训"模式', content: '将培训内容嵌入到具体营销场景中，如餐饮商户驻点、社区活动等真实场景教学，提升一线人员的实战能力。', tags: ['培训', '营销', '创新'], createdBy: '', createdAt: new Date(now-86400000*3).toISOString(), updatedAt: now.toISOString() },
+      { id: this.genId(), title: '每周优秀案例分享机制', content: '每周围绕一个营销案例进行全员分享和复盘，形成"案例库"供新员工学习。', tags: ['案例', '分享', '新人培训'], createdBy: '', createdAt: new Date(now-86400000*2).toISOString(), updatedAt: now.toISOString() },
+    ];
+
+    this.data.faqs = [
+      { id: this.genId(), category: '信用卡业务', question: '信用卡积分有效期是多久？', answer: '兴业银行信用卡积分有效期为2年，从积分入账之日起计算。建议持卡人关注积分到期时间，在有效期内使用。', createdBy: '李经理', createdAt: new Date(now-86400000*4).toISOString(), updatedAt: now.toISOString() },
+      { id: this.genId(), category: '培训相关', question: '信用卡培训课件在哪里下载？', answer: '培训课件统一上传至分行内网"培训资料"板块，路径：内网首页→业务培训→信用卡业务→课件下载。也可联系培训管理员获取最新版本。', createdBy: '王同事', createdAt: new Date(now-86400000*2).toISOString(), updatedAt: now.toISOString() },
+      { id: this.genId(), category: '系统操作', question: '如何查询营销台账数据？', answer: '登录营销管理系统→数据查询→信用卡营销台账，选择时间范围和机构，即可导出Excel报表进行分析。', createdBy: '赵同事', createdAt: new Date(now-86400000).toISOString(), updatedAt: now.toISOString() },
+    ];
+
+    this.syncSaveData();
+  }
+
   // ========== DATA MANAGEMENT ==========
+  // IndexedDB wrapper for reliable persistent storage
+  async openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open('WorkBuddyDB', 2);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('appData')) {
+          db.createObjectStore('appData', { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = (e) => resolve(e.target.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async saveToIndexedDB() {
+    try {
+      const db = await this.openDB();
+      const tx = db.transaction('appData', 'readwrite');
+      const store = tx.objectStore('appData');
+      store.put({ id: 'main', data: this.data, updatedAt: new Date().toISOString() });
+      return new Promise((resolve, reject) => {
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+      });
+    } catch(e) { console.warn('IndexedDB save failed:', e); }
+  }
+
+  async loadFromIndexedDB() {
+    try {
+      const db = await this.openDB();
+      const tx = db.transaction('appData', 'readonly');
+      const store = tx.objectStore('appData');
+      const result = await new Promise((resolve, reject) => {
+        const req = store.get('main');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      db.close();
+      return result ? result.data : null;
+    } catch(e) { console.warn('IndexedDB load failed:', e); return null; }
+  }
+
   loadData() {
+    // Try localStorage first
     try {
       const raw = localStorage.getItem('workbuddy_data');
-      if (raw) return JSON.parse(raw);
-    } catch(e) {}
+      if (raw) {
+        const data = JSON.parse(raw);
+        if (data && typeof data === 'object' && 'todos' in data && 'ideas' in data && 'faqs' in data) {
+          return data;
+        }
+      }
+    } catch(e) { console.warn('localStorage load failed:', e); }
+
+    // localStorage empty or corrupt — IndexedDB will be tried async in init()
     return {
       todos: [],
       ideas: [],
       faqs: [],
-      settings: { userName: '', lastReportDate: '' }
+      settings: { userName: '', lastReportDate: '', lastBackupDate: '' }
     };
   }
 
-  saveData() {
-    localStorage.setItem('workbuddy_data', JSON.stringify(this.data));
+  async saveData() {
+    const json = JSON.stringify(this.data);
+    // Write to localStorage
+    try { localStorage.setItem('workbuddy_data', json); } catch(e) {}
+    // Write to IndexedDB as reliable backup
+    await this.saveToIndexedDB();
+    this.updateSaveIndicator();
+  }
+
+  syncSaveData() {
+    // Synchronous save to localStorage only (for cases where async is not possible)
+    try { localStorage.setItem('workbuddy_data', JSON.stringify(this.data)); } catch(e) {}
+    this.saveToIndexedDB().catch(() => {});
+    this.updateSaveIndicator();
+  }
+
+  updateSaveIndicator() {
+    const el = document.getElementById('saveStatus');
+    if (el) {
+      const now = new Date();
+      el.textContent = `已保存 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+      el.style.color = '#10B981';
+      setTimeout(() => { if (el) el.style.color = ''; }, 1500);
+    }
+  }
+
+  // Data backup & restore
+  exportBackup() {
+    const json = JSON.stringify(this.data, null, 2);
+    const blob = new Blob(['\uFEFF' + json], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const now = new Date();
+    a.download = `workbuddy_backup_${now.toISOString().split('T')[0]}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.data.settings.lastBackupDate = now.toISOString();
+    this.syncSaveData();
+    this.showToast('📦 数据备份已下载，请妥善保存');
+  }
+
+  importBackup() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        // Remove BOM if present
+        const clean = text.replace(/^\uFEFF/, '');
+        const data = JSON.parse(clean);
+        if (data && typeof data === 'object' && 'todos' in data && 'ideas' in data && 'faqs' in data) {
+          if (!confirm(`即将导入：\n- ${data.todos?.length || 0} 条待办事项\n- ${data.ideas?.length || 0} 条奇思妙想\n- ${data.faqs?.length || 0} 条常见问答\n\n是否继续？当前数据将被替换。`)) return;
+          this.data = { ...data, settings: { ...data.settings } };
+          this.syncSaveData();
+          this.render();
+          this.updateAlert();
+          this.showToast('✅ 数据已恢复');
+        } else {
+          this.showToast('❌ 无效的备份文件格式');
+        }
+      } catch(e) {
+        this.showToast('❌ 文件读取失败，请确认是有效的备份文件');
+      }
+    };
+    input.click();
   }
 
   genId() { return 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6); }
@@ -1084,7 +1254,7 @@ class WorkBuddyApp {
         done: false, progress: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
       });
     }
-    this.saveData();
+    this.syncSaveData();
     this.closeModal();
     this.renderTodos();
     this.updateAlert();
@@ -1100,7 +1270,7 @@ class WorkBuddyApp {
   deleteTodo(id) {
     if (!confirm('确定要删除这个待办事项吗？')) return;
     this.data.todos = this.data.todos.filter(t => t.id !== id);
-    this.saveData();
+    this.syncSaveData();
     this.closeModal();
     this.renderTodos();
     this.updateAlert();
@@ -1123,7 +1293,7 @@ class WorkBuddyApp {
       createdAt: now.toISOString(),
       updatedAt: now.toISOString()
     });
-    this.saveData();
+    this.syncSaveData();
     this.renderTodos();
     this.updateAlert();
   }
@@ -1235,7 +1405,7 @@ class WorkBuddyApp {
         createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
       });
     }
-    this.saveData();
+    this.syncSaveData();
     this.closeModal();
     this.renderIdeas();
     this.showToast(id ? '💡 已更新' : '💡 新点子已记录');
@@ -1250,7 +1420,7 @@ class WorkBuddyApp {
   deleteIdea(id) {
     if (!confirm('确定要删除这个奇思妙想吗？')) return;
     this.data.ideas = this.data.ideas.filter(i => i.id !== id);
-    this.saveData();
+    this.syncSaveData();
     this.closeModal();
     this.renderIdeas();
     this.showToast('🗑 已删除');
@@ -1261,7 +1431,7 @@ class WorkBuddyApp {
       id: this.genId(), title, content, tags, createdBy,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
     });
-    this.saveData();
+    this.syncSaveData();
     this.renderIdeas();
   }
 
@@ -1348,7 +1518,7 @@ class WorkBuddyApp {
         createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
       });
     }
-    this.saveData();
+    this.syncSaveData();
     this.closeModal();
     this.renderFaqs();
     this.showToast(id ? '📚 问答已更新' : '📚 问答已添加');
@@ -1363,7 +1533,7 @@ class WorkBuddyApp {
   deleteFaq(id) {
     if (!confirm('确定要删除这个问答吗？')) return;
     this.data.faqs = this.data.faqs.filter(f => f.id !== id);
-    this.saveData();
+    this.syncSaveData();
     this.closeModal();
     this.renderFaqs();
     this.showToast('🗑 已删除');
@@ -1374,7 +1544,7 @@ class WorkBuddyApp {
       id: this.genId(), category, question, answer, createdBy,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
     });
-    this.saveData();
+    this.syncSaveData();
     this.renderFaqs();
   }
 
@@ -1584,7 +1754,7 @@ class WorkBuddyApp {
 
     document.getElementById('reportContent').innerHTML = html;
     this.data.settings.lastReportDate = now.toISOString().split('T')[0];
-    this.saveData();
+    this.syncSaveData();
     this.showToast('📊 周报已生成');
   }
 
@@ -1719,7 +1889,7 @@ class WorkBuddyApp {
         });
         break;
     }
-    this.saveData();
+    this.syncSaveData();
     this.closeModal();
     this.renderTab(type === 'idea' ? 'ideas' : type === 'faq' ? 'faqs' : 'todos');
     this.updateAlert();
@@ -1849,7 +2019,7 @@ class WorkBuddyApp {
         });
         break;
     }
-    this.saveData();
+    this.syncSaveData();
     this.stopVoiceInput();
     this.renderTab(this.voiceCategory === 'idea' ? 'ideas' : this.voiceCategory === 'faq' ? 'faqs' : 'todos');
     this.updateAlert();
@@ -2004,39 +2174,6 @@ class WorkBuddyApp {
 // ========== INIT ==========
 const app = new WorkBuddyApp();
 app.init();
-
-// Add some sample data for demo if empty
-if (app.data.todos.length === 0 && app.data.ideas.length === 0 && app.data.faqs.length === 0) {
-  const now = new Date();
-  const today = now.toISOString().split('T')[0];
-  const tomorrow = new Date(now);
-  tomorrow.setDate(now.getDate()+1);
-  const tmrw = tomorrow.toISOString().split('T')[0];
-
-  app.data.todos = [
-    { id: app.genId(), title: '完成6月信用卡培训通知拟定', category: 'leader', dueDate: today, dueTime: '17:00', assigner: '张行长', notes: '已起草初稿，待领导审核', done: false, progress: 60, createdAt: new Date(now-86400000*2).toISOString(), updatedAt: now.toISOString() },
-    { id: app.genId(), title: '整理营销员曹佩业绩分析报告', category: 'routine', dueDate: tmrw, dueTime: '12:00', assigner: '', notes: '数据已收集，需制作PPT', done: false, progress: 30, createdAt: new Date(now-86400000).toISOString(), updatedAt: now.toISOString() },
-    { id: app.genId(), title: '更新培训课件PPT', category: 'scene', dueDate: today, dueTime: '18:00', assigner: '', notes: '第3-5页需要修改', done: false, progress: 50, createdAt: new Date(now-86400000*3).toISOString(), updatedAt: now.toISOString() },
-    { id: app.genId(), title: '回复分支行信用卡政策咨询', category: 'consult', dueDate: today, dueTime: '15:00', assigner: '李经理', notes: '关于积分兑换规则的疑问', done: false, progress: 0, createdAt: new Date(now-86400000).toISOString(), updatedAt: now.toISOString() },
-    { id: app.genId(), title: '上周培训签到表归档', category: 'routine', dueDate: today, dueTime: '17:00', assigner: '', notes: '', done: true, progress: 100, createdAt: new Date(now-86400000*5).toISOString(), updatedAt: now.toISOString() },
-    { id: app.genId(), title: '周例会材料准备', category: 'other', dueDate: tmrw, dueTime: '09:00', assigner: '', notes: '需要上周数据汇总', done: false, progress: 20, createdAt: now.toISOString(), updatedAt: now.toISOString() },
-  ];
-
-  app.data.ideas = [
-    { id: app.genId(), title: '信用卡营销"场景化培训"模式', content: '将培训内容嵌入到具体营销场景中，如餐饮商户驻点、社区活动等真实场景教学，提升一线人员的实战能力。', tags: ['培训', '营销', '创新'], createdBy: '', createdAt: new Date(now-86400000*3).toISOString(), updatedAt: now.toISOString() },
-    { id: app.genId(), title: '每周优秀案例分享机制', content: '每周围绕一个营销案例进行全员分享和复盘，形成"案例库"供新员工学习。', tags: ['案例', '分享', '新人培训'], createdBy: '', createdAt: new Date(now-86400000*2).toISOString(), updatedAt: now.toISOString() },
-  ];
-
-  app.data.faqs = [
-    { id: app.genId(), category: '信用卡业务', question: '信用卡积分有效期是多久？', answer: '兴业银行信用卡积分有效期为2年，从积分入账之日起计算。建议持卡人关注积分到期时间，在有效期内使用。', createdBy: '李经理', createdAt: new Date(now-86400000*4).toISOString(), updatedAt: now.toISOString() },
-    { id: app.genId(), category: '培训相关', question: '信用卡培训课件在哪里下载？', answer: '培训课件统一上传至分行内网"培训资料"板块，路径：内网首页→业务培训→信用卡业务→课件下载。也可联系培训管理员获取最新版本。', createdBy: '王同事', createdAt: new Date(now-86400000*2).toISOString(), updatedAt: now.toISOString() },
-    { id: app.genId(), category: '系统操作', question: '如何查询营销台账数据？', answer: '登录营销管理系统→数据查询→信用卡营销台账，选择时间范围和机构，即可导出Excel报表进行分析。', createdBy: '赵同事', createdAt: new Date(now-86400000).toISOString(), updatedAt: now.toISOString() },
-  ];
-
-  app.saveData();
-  app.render();
-  app.updateAlert();
-}
 </script>
 </body>
 </html>
